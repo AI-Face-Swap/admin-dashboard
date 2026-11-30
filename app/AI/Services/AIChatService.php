@@ -403,17 +403,29 @@ class AIChatService
                 ragContext: $ragContext,
             );
 
-            $completion = $transport->complete(
-                model: $selectedModel,
-                fullPrompt: $fullPrompt,
-                imageUrl: $imageUrl,
-                responseType: $resolvedResponseType,
-            );
+            $streamedLive = false;
+            if ($stream && $onChunk !== null && $transport instanceof OpenCodeChatTransport) {
+                $completion = $transport->streamComplete(
+                    model: $selectedModel,
+                    fullPrompt: $fullPrompt,
+                    onDelta: $onChunk,
+                    imageUrl: $imageUrl,
+                    responseType: $resolvedResponseType,
+                );
+                $streamedLive = true;
+            } else {
+                $completion = $transport->complete(
+                    model: $selectedModel,
+                    fullPrompt: $fullPrompt,
+                    imageUrl: $imageUrl,
+                    responseType: $resolvedResponseType,
+                );
+            }
 
             $durationMs = (int) round((hrtime(true) - $startedAt) / 1e6);
             $normalized = $skill->formatResponse($completion->rawContent, $language);
 
-            if ($onChunk && ! empty($normalized['content'])) {
+            if (! $streamedLive && $onChunk && ! empty($normalized['content'])) {
                 $this->emitChunks($normalized['content'], $onChunk);
             }
 
@@ -446,6 +458,7 @@ class AIChatService
             $durationMs = (int) round((hrtime(true) - $startedAt) / 1e6);
             $generation->update([
                 'status' => AIGeneration::STATUS_FAILED,
+                'coins_spent' => 0,
                 'duration_ms' => $durationMs,
                 'error' => $e->getMessage(),
             ]);
