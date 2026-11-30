@@ -239,11 +239,22 @@ class AIChatController extends Controller
                 }
                 flush();
 
-                echo 'data: '.json_encode([
+                $startPayload = [
                     'type' => 'start',
                     'conversation_id' => $conversation->id,
                     'user_message' => $this->formatMessage($userMessage),
-                ])."\n\n";
+                ];
+
+                if ($category === 'astrology') {
+                    $loadingMsgs = AstrologyProfileController::buildLoadingMessages(
+                        $customer->info?->name ?? $customer->name,
+                        $language,
+                    );
+                    $startPayload['loading_steps'] = $loadingMsgs['loading_steps'];
+                    $startPayload['fallback_steps'] = $loadingMsgs['fallback_steps'];
+                }
+
+                echo 'data: '.json_encode($startPayload)."\n\n";
                 if (ob_get_level() > 0) {
                     @ob_flush();
                 }

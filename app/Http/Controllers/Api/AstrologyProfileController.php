@@ -147,12 +147,21 @@ class AstrologyProfileController extends Controller
             }
         }
 
+        $loadingMy = self::buildLoadingMessages($info->name, 'my');
+        $loadingEn = self::buildLoadingMessages($info->name, 'en');
+
         return [
             'id' => $info->id,
             'customer_id' => $info->customer_id,
             'name' => $info->name,
             'gender' => $info->gender,
             'birthday' => $dob,
+            'loading_steps' => $loadingMy['loading_steps'],
+            'fallback_steps' => $loadingMy['fallback_steps'],
+            'loading_messages' => [
+                'my' => $loadingMy,
+                'en' => $loadingEn,
+            ],
             'info' => [
                 'birthday' => [
                     'date' => [
@@ -165,6 +174,53 @@ class AstrologyProfileController extends Controller
                     'nakhat' => $nakhat,
                     'san_yat_natkhat' => $sanYatNatkhat,
                 ],
+            ],
+        ];
+    }
+
+    /**
+     * Personalized astrology calculation status steps for Web & Mobile typewriter loaders.
+     *
+     * @return array{loading_steps: list<string>, fallback_steps: list<string>}
+     */
+    public static function buildLoadingMessages(?string $name, string $language = 'my'): array
+    {
+        $trimmed = trim((string) $name);
+
+        if ($language === 'en') {
+            $label = $trimmed !== '' ? $trimmed : 'Your';
+            $prefix = $trimmed !== '' ? "{$label}'s" : 'Your';
+
+            return [
+                'loading_steps' => [
+                    "Calculating {$prefix} birth date...",
+                    "Analyzing {$prefix} zodiac sign...",
+                    "Checking {$prefix} zodiac birth chart...",
+                    "Reading {$prefix} Nakhat alignment...",
+                    "Calculating {$prefix} Thet Yauk cycle...",
+                    "Preparing {$prefix} astrology reading...",
+                ],
+                'fallback_steps' => [
+                    'Finalizing your astrology reading...',
+                    'Please wait a moment...',
+                ],
+            ];
+        }
+
+        $displayName = $trimmed !== '' ? $trimmed : 'မိတ်ဆွေ';
+
+        return [
+            'loading_steps' => [
+                "{$displayName} ၏ မွေးနေ့ တွက်ချက်နေပါသည်...",
+                "{$displayName} ၏ ရာသီခွင် တွက်ချက်နေပါသည်...",
+                "{$displayName} ၏ ရာသီဖွား တွက်ချက်နေပါသည်...",
+                "{$displayName} ၏ နက္ခတ် တွက်ချက်နေပါသည်...",
+                "{$displayName} ၏ သက်ရောက် တွက်ချက်နေပါသည်...",
+                "{$displayName} ၏ ဟောစာတမ်း တွက်ချက်နေပါသည်...",
+            ],
+            'fallback_steps' => [
+                'ဟောစာတမ်း တွက်ချက်နေပါပြီ...',
+                'ခဏလေး စောင့်ပေးပါ...',
             ],
         ];
     }
