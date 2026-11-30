@@ -59,6 +59,14 @@ return [
         'redirect_uri' => env('HTUT_CENTRAL_AUTH_REDIRECT_URI', 'http://localhost:8001/v1/auth/htut/callback'),
     ],
 
+    'ecosystem_s2s' => [
+        'api_key' => env('HTUT_AI_S2S_KEY'),
+        'secret' => env('HTUT_AI_S2S_SECRET'),
+        'allowed_projects' => array_values(array_filter(array_map('trim', explode(',', (string) env('HTUT_AI_S2S_ALLOWED_PROJECTS', 'ballonestar,nayla,tatlan,starchannel'))))),
+        'allowed_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('HTUT_AI_S2S_ALLOWED_IPS', ''))))),
+        'timestamp_tolerance_seconds' => (int) env('HTUT_AI_S2S_TIMESTAMP_TOLERANCE', 300),
+    ],
+
     'walmae' => [
         'url' => env('WALMAE_URL', 'https://cp.walmae.net'),
         'token' => env('WALMAE_TOKEN', ''),

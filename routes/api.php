@@ -17,9 +17,11 @@ use App\Http\Controllers\Api\HomePageController;
 use App\Http\Controllers\Api\HtutCentralAuthController;
 use App\Http\Controllers\Api\PaymentPackageController;
 use App\Http\Controllers\Api\PointCostController;
+use App\Http\Controllers\Api\S2STemplateController;
 use App\Http\Controllers\Api\SliderController;
 use App\Http\Controllers\Api\TemplateCategoryController;
 use App\Http\Controllers\Api\TemplateController;
+use App\Http\Middleware\VerifyEcosystemS2S;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +54,22 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/htut/callback', [HtutCentralAuthController::class, 'mobileCallback'])->name('api.v1.auth.htut.mobile-callback');
     Route::post('htut/customer/sync', [HtutCentralAuthController::class, 'syncCustomerWebhook'])->name('api.v1.htut.customer.sync');
     Route::post('htut/packages/cache-clear', [HtutCentralAuthController::class, 'clearPackageCache'])->name('api.v1.htut.packages.cache-clear');
+
+    // Ecosystem Server-to-Server (S2S) Template & Generation API (BalloneStar, Nayla, Tatlan, StarChannel)
+    Route::prefix('s2s')->name('api.v1.s2s.')->group(function () {
+        Route::middleware([VerifyEcosystemS2S::class.':app', 'throttle:120,1'])->group(function () {
+            Route::get('templates', [S2STemplateController::class, 'templates'])->name('templates.index');
+            Route::get('template-categories', [S2STemplateController::class, 'categories'])->name('template-categories.index');
+            Route::get('templates/{slug}', [S2STemplateController::class, 'showTemplate'])->name('templates.show');
+        });
+
+        Route::middleware([VerifyEcosystemS2S::class.':user', 'throttle:60,1'])->group(function () {
+            Route::post('templates/{slug}/generate', [S2STemplateController::class, 'generate'])->name('templates.generate');
+            Route::get('generations', [S2STemplateController::class, 'generations'])->name('generations.index');
+            Route::get('generations/{generation}', [S2STemplateController::class, 'showGeneration'])->name('generations.show');
+            Route::delete('generations/{generation}', [S2STemplateController::class, 'destroyGeneration'])->name('generations.destroy');
+        });
+    });
 });
 
 Route::prefix('v1')->group(function () {
