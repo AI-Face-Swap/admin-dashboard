@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\CalendarAction;
 use App\AI\Services\AIChatService;
 use App\AI\Skills\AstrologySkill;
 use App\AI\Skills\ChatSkillFactory;
@@ -203,11 +204,16 @@ class AIChatController extends Controller
             || str_contains((string) $request->header('Accept', ''), 'text/event-stream');
 
         $promptForAi = $prompt;
-        if ($category === 'astrology' && $customer->info && $customer->info->birthday) {
-            $info = $customer->info;
-            $dobStr = $info->birthday->format('Y-m-d');
-            $astroContext = "[User Astrology Profile: Name={$info->name}, Gender={$info->gender}, Birthday={$dobStr}, Myanmar Birthday={$info->myanmar_birthday}, Day={$info->day}, Zodiac={$info->zodiac}, Mahabote={$info->mahabote}, Nakhat={$info->nakhat}, San-Yand-Nakhat={$info->san_yat_natkhat}]\n";
-            $promptForAi = $astroContext.$prompt;
+        if ($category === 'astrology') {
+            $contextPrefix = $this->buildCurrentMyanmarDateTimeContext();
+
+            if ($customer->info && $customer->info->birthday) {
+                $info = $customer->info;
+                $dobStr = $info->birthday->format('Y-m-d');
+                $contextPrefix .= "[User Astrology Profile: Name={$info->name}, Gender={$info->gender}, Birthday={$dobStr}, Myanmar Birthday={$info->myanmar_birthday}, Day={$info->day}, Zodiac={$info->zodiac}, Mahabote={$info->mahabote}, Nakhat={$info->nakhat}, San-Yand-Nakhat={$info->san_yat_natkhat}]\n";
+            }
+
+            $promptForAi = $contextPrefix.$prompt;
         }
 
         if ($shouldStream) {
@@ -499,5 +505,48 @@ class AIChatController extends Controller
         }
 
         return $carbon->format('M d, Y');
+    }
+
+    protected function buildCurrentMyanmarDateTimeContext(): string
+    {
+        $now = Carbon::now('Asia/Yangon');
+        $todayStr = $now->format('Y-m-d');
+        $dateTimeStr = $now->format('Y-m-d H:i:s');
+
+        $myanmarDate = null;
+        $myanmarYear = null;
+        $weekdayMy = null;
+
+        try {
+            $calendar = app(CalendarAction::class)->handle($todayStr, $todayStr);
+            $calendarData = json_decode(json_encode($calendar));
+            $calInfo = $calendarData->info[0] ?? null;
+
+            if ($calInfo && isset($calInfo->formatted)) {
+                $myanmarYear = $calInfo->formatted->year_my ?? null;
+                $weekdayMy = $calInfo->formatted->weekday_my ?? null;
+                $myanmarDate = trim(implode(' ', array_filter([
+                    $calInfo->formatted->year_my ? $calInfo->formatted->year_my.',' : null,
+                    $calInfo->formatted->month_my ?? null,
+                    $calInfo->formatted->day_my ?? null,
+                    $calInfo->formatted->date_my ?? null,
+                ])));
+            }
+        } catch (\Throwable) {
+            // Fall back to Gregorian Asia/Yangon datetime only
+        }
+
+        $parts = ["DateTime={$dateTimeStr} (Asia/Yangon)"];
+        if ($myanmarYear) {
+            $parts[] = "Myanmar Year={$myanmarYear}";
+        }
+        if ($myanmarDate) {
+            $parts[] = "Myanmar Date={$myanmarDate}";
+        }
+        if ($weekdayMy) {
+            $parts[] = "Day={$weekdayMy}";
+        }
+
+        return '[Current DateTime: '.implode(', ', $parts)."]\n";
     }
 }
