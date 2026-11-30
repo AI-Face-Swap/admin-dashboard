@@ -147,8 +147,17 @@ class AstrologyProfileController extends Controller
             }
         }
 
-        $loadingMy = self::buildLoadingMessages($info->name, 'my');
-        $loadingEn = self::buildLoadingMessages($info->name, 'en');
+        $astroDetails = [
+            'myanmar_birthday' => $myanmarBirthday,
+            'day' => $day,
+            'zodiac' => $zodiac,
+            'mahabote' => $mahabote,
+            'nakhat' => $nakhat,
+            'san_yat_natkhat' => $sanYatNatkhat,
+        ];
+
+        $loadingMy = self::buildLoadingMessages($info->name, 'my', $astroDetails);
+        $loadingEn = self::buildLoadingMessages($info->name, 'en', $astroDetails);
 
         return [
             'id' => $info->id,
@@ -181,25 +190,50 @@ class AstrologyProfileController extends Controller
     /**
      * Personalized astrology calculation status steps for Web & Mobile typewriter loaders.
      *
+     * @param  array<string, mixed>  $details
      * @return array{loading_steps: list<string>, fallback_steps: list<string>}
      */
-    public static function buildLoadingMessages(?string $name, string $language = 'my'): array
+    public static function buildLoadingMessages(?string $name, string $language = 'my', array $details = []): array
     {
         $trimmed = trim((string) $name);
+        $myanmarBirthday = trim((string) ($details['myanmar_birthday'] ?? ''));
+        $day = trim((string) ($details['day'] ?? ''));
+        $zodiac = trim((string) ($details['zodiac'] ?? ''));
+        $mahabote = trim((string) ($details['mahabote'] ?? ''));
+        $nakhat = trim((string) ($details['nakhat'] ?? ''));
+        $sanYatNatkhat = trim((string) ($details['san_yat_natkhat'] ?? ''));
 
         if ($language === 'en') {
-            $label = $trimmed !== '' ? $trimmed : 'Your';
-            $prefix = $trimmed !== '' ? "{$label}'s" : 'Your';
+            $label = $trimmed !== '' ? $trimmed : 'You';
+            $prefix = $trimmed !== '' ? "{$trimmed}'s" : 'Your';
+
+            $steps = ["Calculating {$prefix} birth date..."];
+            if ($myanmarBirthday !== '' || $day !== '') {
+                $dobDetail = trim($myanmarBirthday.($day !== '' ? " ({$day})" : ''));
+                $steps[] = "{$prefix} Myanmar birth date is {$dobDetail}.";
+            }
+
+            $steps[] = "Analyzing {$prefix} zodiac sign...";
+            if ($zodiac !== '') {
+                $steps[] = "{$label} is {$zodiac}.";
+            }
+
+            $steps[] = "Checking {$prefix} Mahabote birth chart...";
+            if ($mahabote !== '') {
+                $steps[] = "{$label} is {$mahabote}.";
+            }
+
+            $steps[] = "Reading {$prefix} Nakhat alignment...";
+            if ($nakhat !== '') {
+                $nakhatDetail = $sanYatNatkhat !== '' ? "{$nakhat} ({$sanYatNatkhat})" : $nakhat;
+                $steps[] = "{$prefix} Nakhat is {$nakhatDetail}.";
+            }
+
+            $steps[] = "Calculating {$prefix} Thet Yauk cycle...";
+            $steps[] = "Preparing {$prefix} astrology reading...";
 
             return [
-                'loading_steps' => [
-                    "Calculating {$prefix} birth date...",
-                    "Analyzing {$prefix} zodiac sign...",
-                    "Checking {$prefix} zodiac birth chart...",
-                    "Reading {$prefix} Nakhat alignment...",
-                    "Calculating {$prefix} Thet Yauk cycle...",
-                    "Preparing {$prefix} astrology reading...",
-                ],
+                'loading_steps' => $steps,
                 'fallback_steps' => [
                     'Finalizing your astrology reading...',
                     'Please wait a moment...',
@@ -209,15 +243,33 @@ class AstrologyProfileController extends Controller
 
         $displayName = $trimmed !== '' ? $trimmed : 'မိတ်ဆွေ';
 
+        $steps = ["{$displayName} ၏ မွေးနေ့ တွက်ချက်နေပါသည်..."];
+        if ($myanmarBirthday !== '' || $day !== '') {
+            $dobDetail = trim($myanmarBirthday.($day !== '' ? " ({$day})" : ''));
+            $steps[] = "{$displayName} ၏ မြန်မာမွေးနေ့မှာ {$dobDetail} ဖြစ်ပါသည်။";
+        }
+
+        $steps[] = "{$displayName} ၏ ရာသီခွင် တွက်ချက်နေပါသည်...";
+        if ($zodiac !== '') {
+            $steps[] = "{$displayName} သည် {$zodiac} ဖြစ်ပါသည်။";
+        }
+
+        $steps[] = "{$displayName} ၏ ရာသီဖွား တွက်ချက်နေပါသည်...";
+        if ($mahabote !== '') {
+            $steps[] = "{$displayName} သည် {$mahabote} ဖြစ်ပါသည်။";
+        }
+
+        $steps[] = "{$displayName} ၏ နက္ခတ် တွက်ချက်နေပါသည်...";
+        if ($nakhat !== '') {
+            $nakhatDetail = $sanYatNatkhat !== '' ? "{$nakhat} ({$sanYatNatkhat})" : $nakhat;
+            $steps[] = "{$displayName} ၏ နက္ခတ်မှာ {$nakhatDetail} ဖြစ်ပါသည်။";
+        }
+
+        $steps[] = "{$displayName} ၏ သက်ရောက် တွက်ချက်နေပါသည်...";
+        $steps[] = "{$displayName} ၏ ဟောစာတမ်း တွက်ချက်နေပါသည်...";
+
         return [
-            'loading_steps' => [
-                "{$displayName} ၏ မွေးနေ့ တွက်ချက်နေပါသည်...",
-                "{$displayName} ၏ ရာသီခွင် တွက်ချက်နေပါသည်...",
-                "{$displayName} ၏ ရာသီဖွား တွက်ချက်နေပါသည်...",
-                "{$displayName} ၏ နက္ခတ် တွက်ချက်နေပါသည်...",
-                "{$displayName} ၏ သက်ရောက် တွက်ချက်နေပါသည်...",
-                "{$displayName} ၏ ဟောစာတမ်း တွက်ချက်နေပါသည်...",
-            ],
+            'loading_steps' => $steps,
             'fallback_steps' => [
                 'ဟောစာတမ်း တွက်ချက်နေပါပြီ...',
                 'ခဏလေး စောင့်ပေးပါ...',

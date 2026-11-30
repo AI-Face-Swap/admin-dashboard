@@ -249,6 +249,14 @@ class AIChatController extends Controller
                     $loadingMsgs = AstrologyProfileController::buildLoadingMessages(
                         $customer->info?->name ?? $customer->name,
                         $language,
+                        [
+                            'myanmar_birthday' => $customer->info?->myanmar_birthday,
+                            'day' => $customer->info?->day,
+                            'zodiac' => $customer->info?->zodiac,
+                            'mahabote' => $customer->info?->mahabote,
+                            'nakhat' => $customer->info?->nakhat,
+                            'san_yat_natkhat' => $customer->info?->san_yat_natkhat,
+                        ],
                     );
                     $startPayload['loading_steps'] = $loadingMsgs['loading_steps'];
                     $startPayload['fallback_steps'] = $loadingMsgs['fallback_steps'];
