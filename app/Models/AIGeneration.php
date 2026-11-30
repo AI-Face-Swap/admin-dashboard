@@ -104,8 +104,11 @@ class AIGeneration extends Model
     public const SUBMISSION_SUBMITTED = 'submitted';
     public const SUBMISSION_UNRECONCILED = 'unreconciled';
 
-    /** Generations stuck in queued/processing for longer than this are considered abandoned. */
+    /** Image/video generations stuck in queued/processing for longer than this are considered abandoned. */
     public const TIMEOUT_MINUTES = 90;
+
+    /** Live HTTP chat streams stuck in processing (e.g. due to server restart/disconnect) time out quickly. */
+    public const CHAT_TIMEOUT_MINUTES = 3;
 
     /** The provider that served this generation. */
     public function provider(): BelongsTo
@@ -190,16 +193,38 @@ class AIGeneration extends Model
     public function scopeStuck(Builder $query): Builder
     {
         return $query->whereIn('status', [self::STATUS_QUEUED, self::STATUS_PROCESSING])
-            ->where('created_at', '<', now()->subMinutes(self::TIMEOUT_MINUTES));
+            ->where(function (Builder $q) {
+                $q->where(function (Builder $chat) {
+                    $chat->where('operation', self::OPERATION_CHAT)
+                        ->where('created_at', '<', now()->subMinutes(self::CHAT_TIMEOUT_MINUTES));
+                })->orWhere(function (Builder $other) {
+                    $other->where('operation', '!=', self::OPERATION_CHAT)
+                        ->where('created_at', '<', now()->subMinutes(self::TIMEOUT_MINUTES));
+                });
+            });
     }
 
-    /** Mark stuck generations as failed. */
+    /** Mark stuck generations as failed without affecting image/video 90-minute timeout. */
     public static function failStuck(): int
     {
-        return static::stuck()->update([
-            'status' => self::STATUS_FAILED,
-            'error' => 'Generation timed out — request abandoned or server disconnected.',
-        ]);
+        $chatCount = static::whereIn('status', [self::STATUS_QUEUED, self::STATUS_PROCESSING])
+            ->where('operation', self::OPERATION_CHAT)
+            ->where('created_at', '<', now()->subMinutes(self::CHAT_TIMEOUT_MINUTES))
+            ->update([
+                'status' => self::STATUS_FAILED,
+                'coins_spent' => 0,
+                'error' => 'Chat stream interrupted — server restarted or connection dropped (no points deducted).',
+            ]);
+
+        $otherCount = static::whereIn('status', [self::STATUS_QUEUED, self::STATUS_PROCESSING])
+            ->where('operation', '!=', self::OPERATION_CHAT)
+            ->where('created_at', '<', now()->subMinutes(self::TIMEOUT_MINUTES))
+            ->update([
+                'status' => self::STATUS_FAILED,
+                'error' => 'Generation timed out — request abandoned or server disconnected.',
+            ]);
+
+        return $chatCount + $otherCount;
     }
 
     /** Get the attributes that should be cast. */
