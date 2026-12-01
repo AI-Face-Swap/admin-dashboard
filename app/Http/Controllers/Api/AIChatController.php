@@ -219,6 +219,7 @@ class AIChatController extends Controller
         if ($shouldStream) {
             return response()->stream(function () use (
                 $chatService,
+                $prompt,
                 $promptForAi,
                 $category,
                 $responseType,
