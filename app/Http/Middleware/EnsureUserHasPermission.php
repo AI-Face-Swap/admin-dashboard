@@ -22,7 +22,20 @@ class EnsureUserHasPermission
             abort(403, 'You do not have permission to perform this action.');
         }
 
-        if (! $user->isSuperAdmin() && ! $user->hasPermission($permission)) {
+        if ($user->isSuperAdmin()) {
+            return $next($request);
+        }
+
+        $requiredPermissions = array_filter(array_map('trim', explode('|', $permission)));
+        $hasAny = false;
+        foreach ($requiredPermissions as $perm) {
+            if ($user->hasPermission($perm)) {
+                $hasAny = true;
+                break;
+            }
+        }
+
+        if (! $hasAny) {
             abort(403, 'You do not have permission to perform this action.');
         }
 

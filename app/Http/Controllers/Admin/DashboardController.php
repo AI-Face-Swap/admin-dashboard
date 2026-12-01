@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AIGeneration;
 use App\Models\Customer;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,8 +17,21 @@ class DashboardController extends Controller
     /**
      * Display the admin dashboard with real data.
      */
-    public function index(): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        $user = $request->user();
+        if ($user instanceof User && ! $user->isSuperAdmin() && ! $user->hasPermission('dashboard.view')) {
+            if ($user->hasPermission('api.playground')) {
+                return to_route('admin.api-playground.index');
+            }
+            if ($user->hasPermission('api.logs.view')) {
+                return to_route('admin.api-logs.index');
+            }
+            if ($user->hasPermission('api.docs.view')) {
+                return redirect('/docs/api');
+            }
+            abort(403, 'You do not have permission to view the dashboard.');
+        }
         $stats = [
             'total_generations' => AIGeneration::count(),
             'today_cost' => (string) AIGeneration::whereDate('created_at', today())->sum('cost'),

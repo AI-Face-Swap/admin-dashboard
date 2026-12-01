@@ -42,12 +42,13 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+        permission: 'dashboard.view',
     },
     {
         title: 'Queue Monitor',
         href: '/admin/queue',
         icon: Activity,
-        permission: 'ai.view',
+        permission: 'queue.view',
     },
     {
         title: 'AI Generation',
@@ -59,13 +60,13 @@ const mainNavItems: NavItem[] = [
         title: 'AI Chat',
         href: '/admin/ai-chat',
         icon: MessageSquare,
-        permission: 'ai.view',
+        permission: 'ai_chat.view',
     },
     {
         title: 'Video Uploads',
         href: '/admin/video-uploads',
         icon: Video,
-        permission: 'ai.view',
+        permission: 'video_uploads.view',
     },
     {
         title: 'Templates',
@@ -77,25 +78,25 @@ const mainNavItems: NavItem[] = [
         title: 'AI Models',
         href: '/admin/ai-models',
         icon: Cpu,
-        permission: 'templates.view',
+        permission: 'ai_models.view',
     },
     {
         title: 'Sliders',
         href: '/admin/sliders',
         icon: SlidersHorizontal,
-        permission: 'templates.view',
+        permission: 'sliders.view',
     },
     {
         title: 'Home Page',
         href: '/admin/home-showcases',
         icon: MonitorPlay,
-        permission: 'settings.manage',
+        permission: 'home_content.view',
     },
     {
         title: 'Partners',
         href: '/admin/partners',
         icon: Handshake,
-        permission: 'settings.manage',
+        permission: 'partners.view',
     },
     {
         title: 'Providers',
@@ -107,7 +108,7 @@ const mainNavItems: NavItem[] = [
         title: 'Generation Types',
         href: '/admin/generation-types',
         icon: Sparkles,
-        permission: 'settings.manage',
+        permission: 'generation_types.view',
     },
     {
         title: 'Users',
@@ -137,31 +138,31 @@ const mainNavItems: NavItem[] = [
         title: 'API Logs',
         href: '/admin/api-logs',
         icon: ScrollText,
-        permission: 'settings.manage',
+        permission: 'api.logs.view',
     },
     {
         title: 'Chat Categories',
         href: '/admin/chat-categories',
         icon: MessageSquare,
-        permission: 'settings.manage',
+        permission: 'chat_categories.view',
     },
     {
         title: 'Notifications',
         href: '/admin/notifications',
         icon: Bell,
-        permission: 'settings.manage',
+        permission: 'notifications.view',
     },
     {
         title: 'API Docs Access',
         href: '/admin/settings/api-docs',
         icon: KeyRound,
-        permission: 'settings.manage',
+        permission: 'api.docs.view',
     },
     {
         title: 'Settings',
         href: '/admin/settings',
         icon: Settings,
-        permission: 'settings.manage',
+        permission: 'settings.view',
     },
 ];
 
@@ -170,6 +171,7 @@ const footerNavItems: NavItem[] = [
         title: 'API Documentation',
         href: '/docs/api',
         icon: BookOpen,
+        permission: 'api.docs.view',
     },
 ];
 
