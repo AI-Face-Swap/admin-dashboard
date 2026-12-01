@@ -183,7 +183,6 @@ class OpenCodeChatTransport implements ChatTransportInterface
         $tagMarker = '[RELATED_QUESTIONS]';
         $pendingOutput = '';
         $inRelatedBlock = false;
-        $isTesting = app()->environment('testing');
 
         $flushSafe = static function (string $delta) use ($onDelta, $tagMarker, &$pendingOutput, &$inRelatedBlock): void {
             if ($inRelatedBlock || $delta === '') {
@@ -224,10 +223,6 @@ class OpenCodeChatTransport implements ChatTransportInterface
         };
 
         while (! $body->eof()) {
-            if (! $isTesting && connection_aborted()) {
-                break;
-            }
-
             $chunk = $body->read(1024);
             if ($chunk === '') {
                 continue;

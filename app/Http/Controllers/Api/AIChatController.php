@@ -232,6 +232,7 @@ class AIChatController extends Controller
                 $userMessage,
                 $pointCost
             ) {
+                @ignore_user_abort(true);
                 @ini_set('zlib.output_compression', '0');
                 @ini_set('implicit_flush', '1');
 
@@ -278,6 +279,9 @@ class AIChatController extends Controller
                         requester: $customer,
                         model: $model,
                         onChunk: function (string $chunk) {
+                            if (connection_aborted()) {
+                                return;
+                            }
                             echo 'data: '.json_encode([
                                 'type' => 'chunk',
                                 'content' => $chunk,
