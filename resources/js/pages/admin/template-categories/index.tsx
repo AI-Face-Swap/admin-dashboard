@@ -38,7 +38,7 @@ export default function Index({ categories }: { categories: Category[] }) {
                         title="Template Categories"
                         description="Group templates — e.g. Superhero, Football, Anime."
                     />
-                    {can('templates.manage') && (
+                    {can('template_categories.create') && (
                         <Link href="/admin/template-categories/create">
                             <AnimatedButton>Add Category</AnimatedButton>
                         </Link>
@@ -94,7 +94,7 @@ export default function Index({ categories }: { categories: Category[] }) {
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {can('templates.manage') && (
+                                            {(can('template_categories.edit') || can('template_categories.delete')) && (
                                                 <div className="flex justify-end gap-2">
                                                     <Link
                                                         href={`/admin/template-categories/${category.id}/edit`}

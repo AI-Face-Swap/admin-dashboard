@@ -40,7 +40,7 @@ type Props = {
 
 export default function Index({ templates, categories, filters }: Props) {
     const { can } = usePermissions();
-    const canManage = can('templates.manage');
+    const canManage = can('templates.create') || can('templates.edit') || can('templates.delete');
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [category, setCategory] = useState(filters.category ?? 'all');

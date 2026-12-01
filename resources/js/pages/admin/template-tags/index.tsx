@@ -36,7 +36,7 @@ export default function Index({ tags }: { tags: Tag[] }) {
                         title="Template Tags"
                         description="Searchable keywords — e.g. superman, anime, hd."
                     />
-                    {can('templates.manage') && (
+                    {can('template_tags.create') && (
                         <Link href="/admin/template-tags/create">
                             <AnimatedButton>Add Tag</AnimatedButton>
                         </Link>
@@ -71,7 +71,7 @@ export default function Index({ tags }: { tags: Tag[] }) {
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {can('templates.manage') && (
+                                            {(can('template_tags.edit') || can('template_tags.delete')) && (
                                                 <div className="flex justify-end gap-2">
                                                     <Link
                                                         href={`/admin/template-tags/${tag.id}/edit`}

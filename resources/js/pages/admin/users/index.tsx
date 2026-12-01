@@ -58,7 +58,7 @@ export default function Index({ users, filters }: Props) {
                         title="Users"
                         description="Manage the admin users and their roles."
                     />
-                    {can('users.manage') && (
+                    {can('users.create') && (
                         <Link href="/admin/users/create">
                             <AnimatedButton>Add Admin User</AnimatedButton>
                         </Link>
@@ -128,7 +128,7 @@ export default function Index({ users, filters }: Props) {
                                             ).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {can('users.manage') && (
+                                            {(can('users.edit') || can('users.delete')) && (
                                                 <div className="flex justify-end gap-2">
                                                     <Link
                                                         href={`/admin/users/${user.id}/edit`}

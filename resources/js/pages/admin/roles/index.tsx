@@ -38,7 +38,7 @@ export default function Index({ roles }: { roles: Role[] }) {
                         title="Roles"
                         description="Roles group permissions and are assigned to admin users."
                     />
-                    {can('roles.manage') && (
+                    {can('roles.create') && (
                         <Link href="/admin/roles/create">
                             <AnimatedButton>Add Role</AnimatedButton>
                         </Link>
@@ -82,7 +82,7 @@ export default function Index({ roles }: { roles: Role[] }) {
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {can('roles.manage') && (
+                                            {(can('roles.edit') || can('roles.delete')) && (
                                                 <div className="flex justify-end gap-2">
                                                     <Link
                                                         href={`/admin/roles/${role.id}/edit`}

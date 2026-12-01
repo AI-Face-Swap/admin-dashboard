@@ -46,7 +46,7 @@ export default function Index({ providers }: { providers: Provider[] }) {
                         <ProviderCard
                             key={provider.id}
                             provider={provider}
-                            canToggle={can('providers.manage')}
+                            canToggle={can('providers.edit')}
                         />
                     ))}
                 </div>

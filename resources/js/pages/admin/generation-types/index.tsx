@@ -48,7 +48,7 @@ export default function Index({
                         title="Generation Types"
                         description="Manage AI capabilities like Image Face Swap, Image to Video, etc."
                     />
-                    {can('settings.manage') && (
+                    {can('generation_types.create') && (
                         <Link href={admin.generationTypes.create()}>
                             <AnimatedButton>Add Type</AnimatedButton>
                         </Link>
@@ -112,7 +112,7 @@ export default function Index({
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {can('settings.manage') && (
+                                            {(can('generation_types.edit') || can('generation_types.delete')) && (
                                                 <div className="flex justify-end gap-2">
                                                     <Link
                                                         href={admin.generationTypes.edit(
