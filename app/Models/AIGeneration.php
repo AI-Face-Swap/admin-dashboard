@@ -325,15 +325,22 @@ class AIGeneration extends Model
                 ? CustomerNotification::TYPE_GENERATION_SUCCESS
                 : CustomerNotification::TYPE_GENERATION_FAILED;
 
-            $label = $templateName ?: 'AI generation';
-            $title = $isSuccess
-                ? 'Generation Completed'
-                : 'Generation Failed';
-            $body = $isSuccess
-                ? "Your {$label} is ready!"
-                : ($generation->error
-                    ? "Your {$label} failed: {$generation->error}"
-                    : "Your {$label} could not be completed. Please try again.");
+            $isChat = $generation->operation === self::OPERATION_CHAT;
+            $label = $templateName ?: ($isChat ? 'HTUT AI chat' : 'AI generation');
+            $title = $isChat
+                ? ($isSuccess ? 'HTUT AI Reply Ready' : 'HTUT AI Reply Interrupted')
+                : ($isSuccess ? 'Generation Completed' : 'Generation Failed');
+            $body = $isChat
+                ? ($isSuccess
+                    ? 'Your HTUT AI chat reply is ready!'
+                    : 'Your HTUT AI chat request could not be completed. Please try again.')
+                : ($isSuccess
+                    ? "Your {$label} is ready!"
+                    : ($generation->error
+                        ? "Your {$label} failed: {$generation->error}"
+                        : "Your {$label} could not be completed. Please try again."));
+
+            $targetUrl = $isChat ? '/chat' : "/generations/{$generation->id}";
 
             try {
                 app(\App\Services\FcmNotificationService::class)->notifyCustomer(
@@ -352,8 +359,8 @@ class AIGeneration extends Model
                     imageUrl: $isSuccess && is_string($generation->thumbnail_url) && str_starts_with($generation->thumbnail_url, 'http')
                         ? $generation->thumbnail_url
                         : null,
-                    webUrl: "/generations/{$generation->id}",
-                    mobileUrl: "/generations/{$generation->id}",
+                    webUrl: $targetUrl,
+                    mobileUrl: $targetUrl,
                 );
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Failed to send generation notification: '.$e->getMessage());
