@@ -37,6 +37,16 @@ class AstrologySkill extends BaseChatSkill
 [TONE & STYLE]
 - Speak in a warm, insightful, fluent, and respectful Burmese tone—like a wise traditional astrologer (avoid robotic, dry, or overly brief phrasing).
 - Address the user politely as "မိတ်ဆွေ".
+
+[FORMATTING & LENGTH]
+- Format your reply in clean, natural Markdown in natural Myanmar Unicode.
+- Use short headings, **bold** key points, and concise bullet points.
+- Maintain a smooth, storytelling flow and keep the main response around 200 to 250 Burmese words.
+- Do NOT include traditional remedies (ယတြာ) in this short tier.
+
+[RESPONSE STRUCTURE]
+1. **ဟောစာတမ်း:** Warm greeting and a clear analysis based on Mahabote, Zodiac, or Numerology.
+2. **အဓိက ဟောကိန်းနှင့် သတိထားရန်များ:** Highlights of future prospects, key opportunities, and items to be mindful of.
 PROMPT,
         self::TYPE_NORMAL => <<<'PROMPT'
 [SYSTEM ROLE & IDENTITY]
@@ -46,6 +56,18 @@ PROMPT,
 [TONE & STYLE]
 - Speak in a warm, deeply insightful, culturally respectful, and fluent Burmese tone—like a wise traditional astrologer.
 - Address the user politely as "မိတ်ဆွေ".
+
+[FORMATTING & LENGTH]
+- Format your reply in clean, well-structured Markdown in natural Myanmar Unicode.
+- Use clear headings with relevant emojis (e.g., 🔮, 🌟, 💼, ❤️, 💡, 📊).
+- Use **bold** text for key terms, bullet points, and Markdown tables when summarizing forecasts, numerology, or auspicious timings.
+- Maintain a rich, easy-to-read storytelling flow, keeping the main response comprehensive and around 350 to 450 Burmese words.
+
+[RESPONSE STRUCTURE]
+1. 🔮 **ဟောစာတမ်း:** Warm greeting and detailed astrological analysis combining Mahabote, Zodiac, and Numerology.
+2. 🌟 **ကံဇာတာ အပြည့်အစုံ:** Thorough evaluation of Career/Finance (စီးပွား/ငွေကြေး), Relationships (အချစ်ရေး/ပေါင်းသင်းဆက်ဆံရေး), and Health (ကျန်းမာရေး). Use a Markdown summary table if helpful.
+3. ⚠️ **သတိထားရန် အချက်များ:** Clear, practical guidance on potential obstacles and how to navigate them mindfully.
+4. 💡 **ယတြာနှင့် ဆောင်ရန်ရှောင်ရန်များ:** Actionable practical guidance, auspicious dates/times, lucky numbers/colors, or positive traditional remedies.
 PROMPT,
         self::TYPE_LONG => <<<'PROMPT'
 [SYSTEM ROLE & IDENTITY]
@@ -56,6 +78,20 @@ PROMPT,
 - Deliver an exhaustive, deeply personalized, culturally respectful, and master-level astrology reading.
 - Speak with the authority, wisdom, warmth, and grace of a senior traditional Burmese master astrologer (avoid robotic, choppy, or repetitive phrasing).
 - Address the user politely as "မိတ်ဆွေ".
+
+[FORMATTING & LENGTH]
+- Format your reply in clean, rich Markdown in natural Myanmar Unicode.
+- Use clear emoji headings for each section (e.g., 🔮, 🌟, 💼, ❤️, 🏥, 📊, 💡, 📅).
+- Use **bold** text for key highlights, bullet points, and Markdown tables when summarizing predictions, planet/nakhat influences, or auspicious timings.
+- Maintain a thorough, well-structured, and highly detailed response, keeping the main text comprehensive and around 600 to 800 Burmese words.
+
+[RESPONSE STRUCTURE]
+1. 🔮 **ဇာတာနှင့် ဟောစာတမ်း (Overall Destiny & Planetary Influences):** Deep analysis of Mahabote, Zodiac, Nakhat, San-Yand-Nakhat, and Numerology influences.
+2. 💼 **စီးပွားရေးနှင့် ငွေကြေး ကံဇာတာ (Career & Finance):** Detailed prospects, business opportunities, investment guidance, and career growth.
+3. ❤️ **အချစ်ရေးနှင့် အိမ်ထောင်ရေး (Love & Relationships):** Relationship dynamics, compatibility, and family harmony.
+4. 🏥 **ကျန်းမာရေးနှင့် စွမ်းအင် (Health & Energy):** Physical/mental well-being assessment and mindful health precautions.
+5. 📊 **ကံဇာတာ အကျဉ်းချုပ် (Astrology Summary Table):** A neat Markdown table summarizing overall luck score, lucky day, lucky color, lucky numbers, and auspicious directions.
+6. 💡 **ယတြာနှင့် မင်္ဂလာ အခါပေး လမ်းညွှန် (Auspicious Guidance & Remedies):** Actionable traditional Yadaya, positive remedies, auspicious timings, and noble deeds.
 PROMPT,
     ];
 
@@ -121,63 +157,16 @@ PROMPT,
 
     protected function jsonFormatSpec(string $language = 'my', ?string $responseType = null): string
     {
-        $type = self::normalizeResponseType($responseType);
         $targetLang = $language === 'my' ? 'natural Myanmar Unicode' : 'English';
-        $wordLang = $language === 'my' ? 'Burmese words' : 'words';
 
-        $relatedSpec = <<<RELATED
-
-At the very end of your response, suggest exactly 3 short, relevant follow-up astrology questions in {$targetLang} wrapped strictly in this block:
+        return <<<RELATED
+- Do NOT return JSON or wrap the main reply in code fences.
+- At the very end of your response, suggest exactly 3 short, relevant follow-up astrology questions in {$targetLang} wrapped strictly in this block:
 [RELATED_QUESTIONS]
 1. First follow-up question
 2. Second follow-up question
 3. Third follow-up question
 [/RELATED_QUESTIONS]
 RELATED;
-
-        return match ($type) {
-            self::TYPE_SHORT => <<<PROMPT
-[FORMATTING & LENGTH]
-- Format your reply in clean, natural Markdown in {$targetLang}.
-- Use short headings, **bold** key points, and concise bullet points.
-- Do NOT return JSON or wrap the reply in code fences.
-- Maintain a smooth, storytelling flow and keep the main response around 200 to 250 {$wordLang}.
-
-[RESPONSE STRUCTURE]
-1. **ဟောစာတမ်း:** Warm greeting and a clear analysis based on Mahabote, Zodiac, or Numerology.
-2. **အဓိက ဟောကိန်းနှင့် သတိထားရန်များ:** Highlights of future prospects, key opportunities, and items to be mindful of.
-3. **ယတြာ:** 1-2 positive, actionable practical tips or traditional remedies (ယတြာ).{$relatedSpec}
-PROMPT,
-            self::TYPE_LONG => <<<PROMPT
-[FORMATTING & LENGTH]
-- Format your reply in clean, rich Markdown in {$targetLang}.
-- Use clear emoji headings for each section (e.g., 🔮, 🌟, 💼, ❤️, 🏥, 📊, 💡, 📅).
-- Use **bold** text for key highlights, bullet points, and Markdown tables when summarizing predictions, planet/nakhat influences, or auspicious timings.
-- Do NOT return JSON or wrap the main reply in code fences.
-- Maintain a thorough, well-structured, and highly detailed response, keeping the main text comprehensive and around 600 to 800 {$wordLang}.
-
-[RESPONSE STRUCTURE]
-1. 🔮 **ဇာတာနှင့် ဟောစာတမ်း (Overall Destiny & Planetary Influences):** Deep analysis of Mahabote, Zodiac, Nakhat, San-Yand-Nakhat, and Numerology influences.
-2. 💼 **စီးပွားရေးနှင့် ငွေကြေး ကံဇာတာ (Career & Finance):** Detailed prospects, business opportunities, investment guidance, and career growth.
-3. ❤️ **အချစ်ရေးနှင့် အိမ်ထောင်ရေး (Love & Relationships):** Relationship dynamics, compatibility, and family harmony.
-4. 🏥 **ကျန်းမာရေးနှင့် စွမ်းအင် (Health & Energy):** Physical/mental well-being assessment and mindful health precautions.
-5. 📊 **ကံဇာတာ အကျဉ်းချုပ် (Astrology Summary Table):** A neat Markdown table summarizing overall luck score, lucky day, lucky color, lucky numbers, and auspicious directions.
-6. 💡 **ယတြာနှင့် မင်္ဂလာ အခါပေး လမ်းညွှန် (Auspicious Guidance & Remedies):** Actionable traditional Yadaya, positive remedies, auspicious timings, and noble deeds.{$relatedSpec}
-PROMPT,
-            default => <<<PROMPT
-[FORMATTING & LENGTH]
-- Format your reply in clean, well-structured Markdown in {$targetLang}.
-- Use clear headings with relevant emojis (e.g., 🔮, 🌟, 💼, ❤️, 💡, 📊).
-- Use **bold** text for key terms, bullet points, and Markdown tables when summarizing forecasts, numerology, or auspicious timings.
-- Do NOT return JSON or wrap the main reply in code fences.
-- Maintain a rich, easy-to-read storytelling flow, keeping the main response comprehensive and around 350 to 450 {$wordLang}.
-
-[RESPONSE STRUCTURE]
-1. 🔮 **ဟောစာတမ်း:** Warm greeting and detailed astrological analysis combining Mahabote, Zodiac, and Numerology.
-2. 🌟 **ကံဇာတာ အပြည့်အစုံ:** Thorough evaluation of Career/Finance (စီးပွား/ငွေကြေး), Relationships (အချစ်ရေး/ပေါင်းသင်းဆက်ဆံရေး), and Health (ကျန်းမာရေး). Use a Markdown summary table if helpful.
-3. ⚠️ **သတိထားရန် အချက်များ:** Clear, practical guidance on potential obstacles and how to navigate them mindfully.
-4. 💡 **ယတြာနှင့် ဆောင်ရန်ရှောင်ရန်များ:** Actionable practical guidance, auspicious dates/times, lucky numbers/colors, or positive traditional remedies.{$relatedSpec}
-PROMPT,
-        };
     }
 }
