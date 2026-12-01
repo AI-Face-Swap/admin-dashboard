@@ -78,6 +78,12 @@ class RolePermissionSeeder extends Seeder
             'chat_categories.edit',
             'chat_categories.delete',
 
+            // Chat Sub-Categories
+            'chat_sub_categories.view',
+            'chat_sub_categories.create',
+            'chat_sub_categories.edit',
+            'chat_sub_categories.delete',
+
             // Push Notifications
             'notifications.view',
             'notifications.create',
@@ -209,6 +215,10 @@ class RolePermissionSeeder extends Seeder
                     'chat_categories.create',
                     'chat_categories.edit',
                     'chat_categories.delete',
+                    'chat_sub_categories.view',
+                    'chat_sub_categories.create',
+                    'chat_sub_categories.edit',
+                    'chat_sub_categories.delete',
                     'sliders.view',
                     'sliders.create',
                     'sliders.edit',

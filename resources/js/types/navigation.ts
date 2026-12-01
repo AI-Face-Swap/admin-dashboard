@@ -13,3 +13,10 @@ export type NavItem = {
     isActive?: boolean;
     permission?: string;
 };
+
+export type NavGroup = {
+    title: string;
+    icon?: LucideIcon | null;
+    defaultOpen?: boolean;
+    items: NavItem[];
+};

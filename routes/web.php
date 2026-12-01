@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\APIRequestLogController;
 use App\Http\Controllers\Admin\AdminAIChatController;
 use App\Http\Controllers\Admin\ApiDocsSettingsController;
 use App\Http\Controllers\Admin\ChatCategoryController;
+use App\Http\Controllers\Admin\ChatSubCategoryController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GenerationTypeController;
@@ -193,6 +194,18 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
         Route::put('{chatCategory}', [ChatCategoryController::class, 'update'])->middleware('permission:chat_categories.edit')->name('update');
         Route::patch('{chatCategory}/toggle', [ChatCategoryController::class, 'toggle'])->middleware('permission:chat_categories.edit')->name('toggle');
         Route::delete('{chatCategory}', [ChatCategoryController::class, 'destroy'])->middleware('permission:chat_categories.delete')->name('destroy');
+    });
+
+    // Chat Sub-Categories
+    Route::prefix('chat-sub-categories')->name('chat-sub-categories.')->group(function () {
+        Route::get('/', [ChatSubCategoryController::class, 'index'])->middleware('permission:chat_sub_categories.view')->name('index');
+        Route::get('create', [ChatSubCategoryController::class, 'create'])->middleware('permission:chat_sub_categories.create')->name('create');
+        Route::post('/', [ChatSubCategoryController::class, 'store'])->middleware('permission:chat_sub_categories.create')->name('store');
+        Route::get('{chatSubCategory}/edit', [ChatSubCategoryController::class, 'edit'])->middleware('permission:chat_sub_categories.edit')->name('edit');
+        Route::put('{chatSubCategory}', [ChatSubCategoryController::class, 'update'])->middleware('permission:chat_sub_categories.edit')->name('update');
+        Route::patch('{chatSubCategory}/toggle', [ChatSubCategoryController::class, 'toggle'])->middleware('permission:chat_sub_categories.edit')->name('toggle');
+        Route::patch('{chatSubCategory}/toggle-coming-soon', [ChatSubCategoryController::class, 'toggleComingSoon'])->middleware('permission:chat_sub_categories.edit')->name('toggle-coming-soon');
+        Route::delete('{chatSubCategory}', [ChatSubCategoryController::class, 'destroy'])->middleware('permission:chat_sub_categories.delete')->name('destroy');
     });
 
     // Sliders

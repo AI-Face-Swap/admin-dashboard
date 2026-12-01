@@ -25,6 +25,7 @@ class SendChatMessageRequest extends FormRequest
         return [
             'prompt' => ['required', 'string', 'max:5000'],
             'category' => ['nullable', 'string', 'in:general,health,education,astrology'],
+            'sub_category' => ['nullable', 'string', 'max:60', 'alpha_dash'],
             'response_type' => ['nullable', 'string', 'in:short,normal,long'],
             'conversation_id' => ['nullable', 'integer', 'exists:chat_conversations,id'],
             'language' => ['nullable', 'string', 'in:my,en'],

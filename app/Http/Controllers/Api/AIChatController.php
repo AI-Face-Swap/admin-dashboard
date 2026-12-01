@@ -124,14 +124,35 @@ class AIChatController extends Controller
 
         $prompt = trim($request->input('prompt'));
         $category = (string) $request->input('category', 'general');
+        $rawSubCategory = $request->input('sub_category');
+        $subCategory = is_string($rawSubCategory) && trim($rawSubCategory) !== ''
+            ? strtolower(trim($rawSubCategory))
+            : null;
         $responseType = $category === 'astrology'
             ? AstrologySkill::normalizeResponseType($request->input('response_type'))
-            : null;
+            : ($request->filled('response_type') ? AstrologySkill::normalizeResponseType($request->input('response_type')) : null);
         $language = (string) $request->input('language', 'my');
         $model = $request->input('model');
         $conversationId = $request->input('conversation_id');
 
-        $pointCost = $chatService->resolvePointCost($category, $responseType);
+        if ($subCategory !== null) {
+            $subCategoryModel = $chatService->findSubCategory($category, $subCategory);
+            if (! $subCategoryModel || ! $subCategoryModel->is_active) {
+                return response()->json([
+                    'message' => 'Selected chat sub-category is not available.',
+                ], 422);
+            }
+            if ($subCategoryModel->is_coming_soon) {
+                return response()->json([
+                    'message' => $language === 'my'
+                        ? "{$subCategoryModel->label_my} ကဏ္ဍသည် မကြာမီ ရရှိတော့မည် ဖြစ်ပါသည်။"
+                        : "{$subCategoryModel->label_en} is coming soon.",
+                    'coming_soon' => true,
+                ], 422);
+            }
+        }
+
+        $pointCost = $chatService->resolvePointCost($category, $responseType, $subCategory);
 
         if (! $customer->hasEnoughPoints($pointCost)) {
             return response()->json([
@@ -165,6 +186,10 @@ class AIChatController extends Controller
             $conversation = ChatConversation::where('id', $conversationId)
                 ->where('customer_id', $customer->id)
                 ->firstOrFail();
+
+            if ($subCategory === null && ! empty($conversation->sub_category)) {
+                $subCategory = $conversation->sub_category;
+            }
         } else {
             $shortTitle = Str::limit($prompt, 55, '...');
             $conversation = ChatConversation::create([
@@ -172,6 +197,7 @@ class AIChatController extends Controller
                 'title_en' => $shortTitle,
                 'title_my' => $shortTitle,
                 'category' => $category,
+                'sub_category' => $subCategory,
             ]);
         }
 
@@ -182,6 +208,7 @@ class AIChatController extends Controller
             'content' => $prompt,
             'image_url' => $imageUrl,
             'category' => $category,
+            'sub_category' => $subCategory,
         ]);
 
         // Load recent history context (up to last 6 messages excluding this new one)
@@ -222,6 +249,7 @@ class AIChatController extends Controller
                 $prompt,
                 $promptForAi,
                 $category,
+                $subCategory,
                 $responseType,
                 $history,
                 $language,
@@ -295,6 +323,7 @@ class AIChatController extends Controller
                         responseType: $responseType,
                         conversationId: $conversation->id,
                         displayPrompt: $prompt,
+                        subCategory: $subCategory,
                     );
 
                     $assistantMessage = ChatMessage::create([
@@ -302,6 +331,7 @@ class AIChatController extends Controller
                         'role' => 'assistant',
                         'content' => $aiResult['content'],
                         'category' => $category,
+                        'sub_category' => $subCategory,
                         'structured' => $aiResult['structured'],
                         'tokens_used' => $aiResult['tokens_used'],
                         'cost' => $aiResult['cost'],
@@ -370,6 +400,7 @@ class AIChatController extends Controller
             responseType: $responseType,
             conversationId: $conversation->id,
             displayPrompt: $prompt,
+            subCategory: $subCategory,
         );
 
         // Save Assistant Message
@@ -378,6 +409,7 @@ class AIChatController extends Controller
             'role' => 'assistant',
             'content' => $aiResult['content'],
             'category' => $category,
+            'sub_category' => $subCategory,
             'structured' => $aiResult['structured'],
             'tokens_used' => $aiResult['tokens_used'],
             'cost' => $aiResult['cost'],
@@ -478,6 +510,7 @@ class AIChatController extends Controller
             'titleEn' => $conv->title_en,
             'titleMy' => $conv->title_my,
             'category' => $conv->category,
+            'sub_category' => $conv->sub_category,
             'is_pinned' => (bool) $conv->is_pinned,
             'isPinned' => (bool) $conv->is_pinned,
             'dateEn' => $this->formatDateEn($updated),
@@ -502,6 +535,7 @@ class AIChatController extends Controller
             'content' => $message->content,
             'image_url' => $message->image_url,
             'category' => $message->category,
+            'sub_category' => $message->sub_category,
             'timestamp' => $created->format('g:i A'),
             'structured' => $message->structured,
             'tokens_used' => $message->tokens_used,

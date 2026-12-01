@@ -10,10 +10,13 @@ use App\AI\Transports\OpenCodeChatTransport;
 use App\Models\AIGeneration;
 use App\Models\AIModel;
 use App\Models\AIProvider;
+use App\Models\ChatCategory;
+use App\Models\ChatSubCategory;
 use App\Models\Customer;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Rag\RagContextRetriever;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class AIChatService
@@ -226,11 +229,37 @@ class AIChatService
     }
 
     /**
-     * Resolve point cost for a chat request based on category and optional response type.
+     * Resolve point cost for a chat request based on category, optional sub-category, and optional response type.
      */
-    public function resolvePointCost(string $category = 'general', ?string $responseType = null): int
+    public function resolvePointCost(string $category = 'general', ?string $responseType = null, ?string $subCategory = null): int
     {
         $normalizedCategory = strtolower(trim($category)) ?: 'general';
+        $normalizedSub = $subCategory !== null ? strtolower(trim($subCategory)) : null;
+
+        try {
+            if ($normalizedSub !== null && $normalizedSub !== '' && Schema::hasTable('chat_sub_categories')) {
+                $subModel = ChatSubCategory::query()
+                    ->with('chatCategory')
+                    ->where('key', $normalizedSub)
+                    ->whereHas('chatCategory', fn ($q) => $q->where('key', $normalizedCategory))
+                    ->first();
+
+                $resolvedSubCost = $subModel?->resolvePointCost($responseType);
+                if ($resolvedSubCost !== null) {
+                    return $resolvedSubCost;
+                }
+            }
+
+            if (Schema::hasTable('chat_categories')) {
+                $catModel = ChatCategory::query()->where('key', $normalizedCategory)->first();
+                $resolvedCatCost = $catModel?->resolvePointCost($responseType);
+                if ($resolvedCatCost !== null) {
+                    return $resolvedCatCost;
+                }
+            }
+        } catch (Throwable) {
+            // Fall through to global settings defaults
+        }
 
         if ($normalizedCategory === 'astrology') {
             $type = AstrologySkill::normalizeResponseType($responseType);
@@ -248,6 +277,33 @@ class AIChatService
         }
 
         return (int) Setting::get('ai', 'point_cost_chat', config('ai.point_costs.chat', 5));
+    }
+
+    /**
+     * Resolve an active ChatSubCategory model for a category/sub_category pair.
+     */
+    public function findSubCategory(string $category, ?string $subCategory): ?ChatSubCategory
+    {
+        $normalizedSub = $subCategory !== null ? strtolower(trim($subCategory)) : '';
+        if ($normalizedSub === '') {
+            return null;
+        }
+
+        $normalizedCategory = strtolower(trim($category)) ?: 'general';
+
+        try {
+            if (! Schema::hasTable('chat_sub_categories')) {
+                return null;
+            }
+
+            return ChatSubCategory::query()
+                ->with('chatCategory')
+                ->where('key', $normalizedSub)
+                ->whereHas('chatCategory', fn ($q) => $q->where('key', $normalizedCategory))
+                ->first();
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -269,6 +325,7 @@ class AIChatService
         ?string $responseType = null,
         ?int $conversationId = null,
         ?string $displayPrompt = null,
+        ?string $subCategory = null,
     ): array {
         return $this->executeCompletion(
             message: $message,
@@ -283,6 +340,7 @@ class AIChatService
             stream: false,
             conversationId: $conversationId,
             displayPrompt: $displayPrompt,
+            subCategory: $subCategory,
         );
     }
 
@@ -308,6 +366,7 @@ class AIChatService
         ?string $responseType = null,
         ?int $conversationId = null,
         ?string $displayPrompt = null,
+        ?string $subCategory = null,
     ): array {
         return $this->executeCompletion(
             message: $message,
@@ -322,6 +381,7 @@ class AIChatService
             stream: true,
             conversationId: $conversationId,
             displayPrompt: $displayPrompt,
+            subCategory: $subCategory,
         );
     }
 
@@ -347,17 +407,21 @@ class AIChatService
         bool $stream,
         ?int $conversationId = null,
         ?string $displayPrompt = null,
+        ?string $subCategory = null,
     ): array {
         $sanitizedMessage = mb_substr(trim($message), 0, 5000);
         $skill = ChatSkillFactory::make($category);
         $resolvedResponseType = $skill->category() === 'astrology'
             ? AstrologySkill::normalizeResponseType($responseType)
-            : null;
+            : ($responseType ? AstrologySkill::normalizeResponseType($responseType) : null);
+
+        $subCategoryModel = $this->findSubCategory($skill->category(), $subCategory);
+        $systemPromptOverride = $subCategoryModel?->resolveSystemPrompt($resolvedResponseType);
 
         $transport = $this->transportFactory->forCategory($skill->category(), $imageUrl);
         $usesRag = $transport instanceof OpenCodeChatTransport;
         $selectedModel = $this->resolveModel($skill->category(), $model, $imageUrl);
-        $pointCost = $this->resolvePointCost($skill->category(), $resolvedResponseType);
+        $pointCost = $this->resolvePointCost($skill->category(), $resolvedResponseType, $subCategoryModel?->key);
 
         $provider = AIProvider::query()->where('slug', $transport->providerSlug())->first();
         if (! $provider && $transport->providerSlug() !== 'segmind') {
@@ -368,6 +432,7 @@ class AIChatService
             'provider' => $transport->providerSlug(),
             'model' => $selectedModel,
             'category' => $skill->category(),
+            'sub_category' => $subCategoryModel?->key,
             'response_type' => $resolvedResponseType,
             'language' => $language,
             'prompt' => $sanitizedMessage,
@@ -417,6 +482,7 @@ class AIChatService
                 language: $language,
                 responseType: $resolvedResponseType,
                 ragContext: $ragContext,
+                systemPromptOverride: $systemPromptOverride,
             );
 
             $streamedLive = false;

@@ -32,6 +32,7 @@ interface ChatSkillInterface
         string $language = 'my',
         ?string $responseType = null,
         ?string $ragContext = null,
+        ?string $systemPromptOverride = null,
     ): string;
 
     /**

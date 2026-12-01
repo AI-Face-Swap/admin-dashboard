@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
     'title_en',
     'title_my',
     'category',
+    'sub_category',
     'is_pinned',
 ])]
 class ChatConversation extends Model

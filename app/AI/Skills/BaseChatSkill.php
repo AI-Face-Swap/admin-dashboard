@@ -15,8 +15,16 @@ abstract class BaseChatSkill implements ChatSkillInterface
         string $language = 'my',
         ?string $responseType = null,
         ?string $ragContext = null,
+        ?string $systemPromptOverride = null,
     ): string {
-        $systemInstructions = $this->systemPrompt($language, $responseType);
+        if ($systemPromptOverride !== null && trim($systemPromptOverride) !== '') {
+            $langInstruction = $language === 'my'
+                ? 'Output strictly in natural Myanmar (Burmese Unicode).'
+                : 'Output strictly in English.';
+            $systemInstructions = trim($systemPromptOverride)." {$langInstruction}";
+        } else {
+            $systemInstructions = $this->systemPrompt($language, $responseType);
+        }
 
         // Keep conversation history balanced (last 4 messages) to maintain natural conversational context
         $historyText = '';

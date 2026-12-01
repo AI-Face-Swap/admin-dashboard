@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
     'content',
     'image_url',
     'category',
+    'sub_category',
     'structured',
     'tokens_used',
     'cost',

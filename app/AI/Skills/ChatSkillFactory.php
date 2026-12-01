@@ -3,6 +3,7 @@
 namespace App\AI\Skills;
 
 use App\Models\ChatCategory;
+use App\Models\ChatSubCategory;
 use Illuminate\Support\Facades\Schema;
 
 class ChatSkillFactory
@@ -43,14 +44,38 @@ class ChatSkillFactory
     public static function all(): array
     {
         if (Schema::hasTable('chat_categories')) {
-            return ChatCategory::active()
-                ->ordered()
-                ->get(['key', 'label_en', 'label_my'])
-                ->map(fn (ChatCategory $category) => [
-                    'key' => $category->key,
-                    'label_en' => $category->label_en,
-                    'label_my' => $category->label_my,
-                ])
+            $hasSubCategories = Schema::hasTable('chat_sub_categories');
+            $query = ChatCategory::active()->ordered();
+
+            if ($hasSubCategories) {
+                $query->with(['subCategories' => fn ($q) => $q->active()->ordered()]);
+            }
+
+            return $query
+                ->get()
+                ->map(function (ChatCategory $category) use ($hasSubCategories) {
+                    $subCategories = $hasSubCategories
+                        ? $category->subCategories->map(fn (ChatSubCategory $sub) => [
+                            'key' => $sub->key,
+                            'label_en' => $sub->label_en,
+                            'label_my' => $sub->label_my,
+                            'description_en' => $sub->description_en,
+                            'description_my' => $sub->description_my,
+                            'icon' => $sub->icon,
+                            'sort_order' => $sub->sort_order,
+                            'is_coming_soon' => (bool) $sub->is_coming_soon,
+                            'point_costs' => $sub->resolvedPointCosts(),
+                        ])->values()->all()
+                        : [];
+
+                    return [
+                        'key' => $category->key,
+                        'label_en' => $category->label_en,
+                        'label_my' => $category->label_my,
+                        'point_costs' => $category->resolvedPointCosts(),
+                        'sub_categories' => $subCategories,
+                    ];
+                })
                 ->values()
                 ->all();
         }
