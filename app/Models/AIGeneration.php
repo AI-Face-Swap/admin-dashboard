@@ -326,21 +326,36 @@ class AIGeneration extends Model
                 : CustomerNotification::TYPE_GENERATION_FAILED;
 
             $isChat = $generation->operation === self::OPERATION_CHAT;
-            $label = $templateName ?: ($isChat ? 'HTUT AI chat' : 'AI generation');
-            $title = $isChat
-                ? ($isSuccess ? 'HTUT AI Reply Ready' : 'HTUT AI Reply Interrupted')
-                : ($isSuccess ? 'Generation Completed' : 'Generation Failed');
-            $body = $isChat
-                ? ($isSuccess
-                    ? 'Your HTUT AI chat reply is ready!'
-                    : 'Your HTUT AI chat request could not be completed. Please try again.')
-                : ($isSuccess
-                    ? "Your {$label} is ready!"
-                    : ($generation->error
-                        ? "Your {$label} failed: {$generation->error}"
-                        : "Your {$label} could not be completed. Please try again."));
+            $inputMeta = is_array($generation->input_metadata) ? $generation->input_metadata : [];
+            $conversationId = isset($inputMeta['conversation_id']) ? (int) $inputMeta['conversation_id'] : null;
 
-            $targetUrl = $isChat ? '/chat' : "/generations/{$generation->id}";
+            if ($isChat) {
+                $rawQuestion = trim((string) ($inputMeta['display_prompt'] ?? ''));
+                if ($rawQuestion === '' && ! empty($inputMeta['prompt'])) {
+                    $cleaned = preg_replace('/^(\[[^\]]+\]\s*\n?)+/u', '', (string) $inputMeta['prompt']);
+                    $rawQuestion = trim((string) $cleaned);
+                }
+                $questionPreview = $rawQuestion !== ''
+                    ? \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $rawQuestion) ?? $rawQuestion, 55)
+                    : 'HTUT AI';
+
+                $title = $questionPreview;
+                $body = $isSuccess
+                    ? 'သင့်မေးခွန်းအတွက် အဖြေအဆင်သင့်ဖြစ်ပါပြီ'
+                    : 'ချိတ်ဆက်မှု ပြတ်တောက်သွားပါသည် — ပြန်လည်ကြိုးစားနိုင်ပါသည်';
+                $targetUrl = $conversationId ? "/chat/{$conversationId}" : '/chat';
+            } else {
+                $label = $templateName ?: 'HTUT AI';
+                $title = $label;
+                $body = $isSuccess
+                    ? ($templateName
+                        ? "{$templateName} ဖန်တီးမှု ပြီးစီးပါပြီ!"
+                        : 'သင့် AI ဖန်တီးမှု ပြီးစီးပါပြီ!')
+                    : ($generation->error
+                        ? "{$label} မအောင်မြင်ပါ: {$generation->error}"
+                        : "{$label} ဖန်တီးမှု မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ။");
+                $targetUrl = "/generations/{$generation->id}";
+            }
 
             try {
                 app(\App\Services\FcmNotificationService::class)->notifyCustomer(
@@ -350,6 +365,7 @@ class AIGeneration extends Model
                     body: $body,
                     data: array_filter([
                         'generation_id' => $generation->id,
+                        'conversation_id' => $conversationId,
                         'template_id' => $generation->template_id,
                         'template_name' => $templateName,
                         'operation' => $generation->operation,

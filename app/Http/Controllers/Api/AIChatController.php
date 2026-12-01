@@ -288,6 +288,8 @@ class AIChatController extends Controller
                         },
                         imageUrl: $imageUrl,
                         responseType: $responseType,
+                        conversationId: $conversation->id,
+                        displayPrompt: $prompt,
                     );
 
                     $assistantMessage = ChatMessage::create([
@@ -361,6 +363,8 @@ class AIChatController extends Controller
             model: $model,
             imageUrl: $imageUrl,
             responseType: $responseType,
+            conversationId: $conversation->id,
+            displayPrompt: $prompt,
         );
 
         // Save Assistant Message

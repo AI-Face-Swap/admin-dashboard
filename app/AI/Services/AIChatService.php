@@ -267,6 +267,8 @@ class AIChatService
         ?string $model = null,
         ?string $imageUrl = null,
         ?string $responseType = null,
+        ?int $conversationId = null,
+        ?string $displayPrompt = null,
     ): array {
         return $this->executeCompletion(
             message: $message,
@@ -279,6 +281,8 @@ class AIChatService
             responseType: $responseType,
             onChunk: null,
             stream: false,
+            conversationId: $conversationId,
+            displayPrompt: $displayPrompt,
         );
     }
 
@@ -302,6 +306,8 @@ class AIChatService
         ?callable $onChunk = null,
         ?string $imageUrl = null,
         ?string $responseType = null,
+        ?int $conversationId = null,
+        ?string $displayPrompt = null,
     ): array {
         return $this->executeCompletion(
             message: $message,
@@ -314,6 +320,8 @@ class AIChatService
             responseType: $responseType,
             onChunk: $onChunk,
             stream: true,
+            conversationId: $conversationId,
+            displayPrompt: $displayPrompt,
         );
     }
 
@@ -337,6 +345,8 @@ class AIChatService
         ?string $responseType,
         ?callable $onChunk,
         bool $stream,
+        ?int $conversationId = null,
+        ?string $displayPrompt = null,
     ): array {
         $sanitizedMessage = mb_substr(trim($message), 0, 5000);
         $skill = ChatSkillFactory::make($category);
@@ -366,6 +376,12 @@ class AIChatService
         ];
         if ($stream) {
             $inputMetadata['stream'] = true;
+        }
+        if ($conversationId !== null) {
+            $inputMetadata['conversation_id'] = $conversationId;
+        }
+        if ($displayPrompt !== null && trim($displayPrompt) !== '') {
+            $inputMetadata['display_prompt'] = mb_substr(trim($displayPrompt), 0, 500);
         }
 
         $generation = AIGeneration::create([
