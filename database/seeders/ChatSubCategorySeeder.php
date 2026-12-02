@@ -181,13 +181,73 @@ class ChatSubCategorySeeder extends Seeder
                 ),
             ],
             [
+                'key' => 'social',
+                'label_en' => 'Social & Community',
+                'label_my' => 'လူမှုရေး',
+                'description_en' => 'Friendships, social circle, reputation, networking, and interpersonal harmony.',
+                'description_my' => 'ပေါင်းသင်းဆက်ဆံရေး၊ မိတ်ဆွေအပေါင်းအသင်း၊ လူမှုရေးဂုဏ်သတင်းနှင့် ပတ်ဝန်းကျင် သဟဇာတဖြစ်မှုများ။',
+                'icon' => '🤝',
+                'sort_order' => 6,
+                'is_active' => true,
+                'is_coming_soon' => false,
+                'system_prompt_short' => $this->buildShortPrompt(
+                    domainMy: 'လူမှုရေးနှင့် ပေါင်းသင်းဆက်ဆံရေး ကံဇာတာ',
+                    focusMy: 'မိတ်ဆွေအပေါင်းအသင်း၊ လူချစ်လူခင်ပေါများမှု၊ ကူညီမည့်သူ ပေါ်ထွက်မှုနှင့် ပေါင်းသင်းဆက်ဆံရေး သတိထားရန်များ'
+                ),
+                'system_prompt_normal' => $this->buildNormalPrompt(
+                    domainMy: 'လူမှုရေးနှင့် ပေါင်းသင်းဆက်ဆံရေး ကံဇာတာ',
+                    focusMy: 'လူမှုဆက်ဆံရေး၊ မိတ်ဆွေကောင်း/အတိုက်အခံ ခွဲခြားမှု၊ ဂုဏ်သတင်းနှင့် ပတ်ဝန်းကျင် ကူညီမစမှု၊ မေတ္တာပွား ယတြာ'
+                ),
+                'system_prompt_long' => $this->buildLongPrompt(
+                    domainMy: 'လူမှုရေးနှင့် ပေါင်းသင်းဆက်ဆံရေး ကံဇာတာ',
+                    sections: [
+                        '1. 🔮 **လူမှုရေး ဇာတာနှင့် ဂြိုဟ်အမြင်:** မဟာဘုတ်၊ ရာသီခွင်နှင့် နက္ခတ်အရ လက်ရှိ ပေါင်းသင်းဆက်ဆံရေး ကံအခြေအနေ။',
+                        '2. 🤝 **မိတ်ဆွေအပေါင်းအသင်းနှင့် ကူညီမစမည့်သူများ:** အကျိုးပေးမည့် နေ့နံ/မိတ်ဆွေများနှင့် လူမှုကွန်ရက် တိုးချဲ့ရန် အခွင့်အလမ်း။',
+                        '3. 🌟 **ဂုဏ်သတင်းနှင့် ပတ်ဝန်းကျင် အမြင်:** လူအများ၏ လေးစားယုံကြည်မှု ရရှိမည့် ကာလနှင့် ခေါင်းဆောင်မှု စွမ်းရည်။',
+                        '4. ⚠️ **သတိထားရန် လူမှုရေး ပဋိပက္ခများ:** အတင်းအဖျင်း၊ အထင်လွဲမှု၊ မနာလိုမှုနှင့် စကားမှားမှုများ ရှောင်ရှားနည်း။',
+                        '5. 📊 **လူမှုရေး ကံဇာတာ အကျဉ်းချုပ် (Table):** လူမှုကံနှုန်း၊ အကျိုးပေးနေ့နံ၊ အရောင်၊ ဂဏန်းနှင့် ကံကောင်းအရပ်။',
+                        '6. 💡 **လူချစ်လူခင်ပေါစေမည့် ယတြာနှင့် လမ်းညွှန်:** မေတ္တာတိုးစေမည့် ကုသိုလ်ယတြာနှင့် ပေါင်းသင်းဆက်ဆံရေး ဆောင်ရန်ရှောင်ရန်များ။',
+                    ]
+                ),
+            ],
+            [
+                'key' => 'general',
+                'label_en' => 'General Astrology',
+                'label_my' => 'အထွေထွေ',
+                'description_en' => 'Overall destiny, daily/monthly/yearly fortune, lucky numbers, travel, and general life guidance.',
+                'description_my' => 'နေ့စဉ်/လစဉ်/နှစ်စဉ် ကံဇာတာ အထွေထွေ၊ ကံကောင်းဂဏန်း၊ ခရီးသွားလာရေးနှင့် ဘဝလမ်းညွှန်ချက်များ။',
+                'icon' => '🔮',
+                'sort_order' => 7,
+                'is_active' => true,
+                'is_coming_soon' => false,
+                'system_prompt_short' => $this->buildShortPrompt(
+                    domainMy: 'အထွေထွေ ကံဇာတာနှင့် ဘဝလမ်းညွှန်',
+                    focusMy: 'လက်ရှိ ကံဇာတာ အတက်အကျ၊ ကံကောင်းစေမည့် အခွင့်အလမ်းများ၊ ခရီးသွား/နေ့စဉ်ကိစ္စနှင့် အဓိက သတိထားရန်များ'
+                ),
+                'system_prompt_normal' => $this->buildNormalPrompt(
+                    domainMy: 'အထွေထွေ ကံဇာတာနှင့် ဘဝလမ်းညွှန်',
+                    focusMy: 'ဘဝကံဇာတာ အခြေအနေ၊ စီးပွား/လူမှု/ကျန်းမာရေး ခြုံငုံသုံးသပ်ချက်၊ ကံကောင်းနေ့/အရောင်/ဂဏန်းနှင့် အထွေထွေ ယတြာ'
+                ),
+                'system_prompt_long' => $this->buildLongPrompt(
+                    domainMy: 'အထွေထွေ ကံဇာတာနှင့် ဘဝလမ်းညွှန်',
+                    sections: [
+                        '1. 🔮 **ဇာတာနှင့် အထွေထွေ ကံကြမ္မာ သုံးသပ်ချက်:** မဟာဘုတ်၊ ရာသီခွင်၊ နက္ခတ်နှင့် ဂဏန်းဗေဒင်အရ ခြုံငုံဟောစာတမ်း။',
+                        '2. 🌟 **လက်ရှိနှင့် မကြာမီကာလ ကံဇာတာ အတက်အကျ:** အခွင့်အလမ်းကောင်းများ၊ ခရီးသွားလာရေးနှင့် အပြောင်းအလဲများ။',
+                        '3. 💼 **စီးပွားရေး၊ အချစ်ရေးနှင့် ကျန်းမာရေး ခြုံငုံအမြင်:** အဓိက ဘဝကဏ္ဍများ၏ လက်ရှိအနေအထား အကျဉ်းချုပ်။',
+                        '4. ⚠️ **သတိထားရန် အချက်များနှင့် အတားအဆီးများ:** ကြုံတွေ့နိုင်သော အခက်အခဲများနှင့် ဉာဏ်ပညာရှိရှိ ကျော်လွှားနည်း။',
+                        '5. 📊 **ကံဇာတာ အကျဉ်းချုပ် (Table):** စုစုပေါင်းကံနှုန်း၊ ကံကောင်းနေ့၊ အရောင်၊ ဂဏန်းနှင့် မင်္ဂလာအရပ်မျက်နှာ။',
+                        '6. 💡 **ကံပွင့် ယတြာနှင့် မင်္ဂလာလမ်းညွှန်:** ကုသိုလ်ယတြာ၊ ဆောင်ရန်ရှောင်ရန်နှင့် အခါကောင်း လမ်းညွှန်ချက်များ။',
+                    ]
+                ),
+            ],
+            [
                 'key' => 'baby-naming',
                 'label_en' => 'Baby Naming',
                 'label_my' => 'ကလေးအမည်ပေး',
                 'description_en' => 'Traditional Myanmar Namatta-Beda auspicious baby name suggestions by weekday and Mahabote.',
                 'description_my' => 'မြန်မာ့ရိုးရာ နာမတ္တဗေဒ၊ နေ့နံနှင့် မဟာဘုတ်အရ ကလေးငယ်အတွက် မင်္ဂလာအမည်ပေးခြင်း။',
                 'icon' => '👶',
-                'sort_order' => 6,
+                'sort_order' => 8,
                 'is_active' => true,
                 'is_coming_soon' => true,
                 'system_prompt_short' => $this->buildShortPrompt(
@@ -217,7 +277,7 @@ class ChatSubCategorySeeder extends Seeder
                 'description_en' => 'Auspicious brand, shop, and company naming aligned with the founder\'s weekday and business type.',
                 'description_my' => 'လုပ်ငန်းရှင်၏ နေ့နံနှင့် လုပ်ငန်းအမျိုးအစားအလိုက် စီးပွားတက် ဆိုင်အမည်/ကုမ္ပဏီအမည် ပေးခြင်း။',
                 'icon' => '🏢',
-                'sort_order' => 7,
+                'sort_order' => 9,
                 'is_active' => true,
                 'is_coming_soon' => true,
                 'system_prompt_short' => $this->buildShortPrompt(
