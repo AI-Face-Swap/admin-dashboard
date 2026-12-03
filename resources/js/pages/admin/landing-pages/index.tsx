@@ -179,8 +179,10 @@ export default function Index({ pages }: Props) {
                 portrait_label: 'PORTRAIT',
                 portrait_filename: 'photo.png',
                 portrait_image_url: '/robot-mascot-gold.png',
+                portrait_image_2_url: '',
                 enhance_title: 'HTUT AI Enhance',
                 enhance_image_url: '/robot-mascot-gold.png',
+                enhance_image_2_url: '',
                 enhance_status: 'done · 4s',
                 motion_label: 'MOTION',
                 motion_prompt: 'Cinematic...',
@@ -1050,17 +1052,35 @@ export default function Index({ pages }: Props) {
                                                     <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
                                                         <p className="text-xs font-semibold uppercase text-muted-foreground">
                                                             Node 1 — Portrait
+                                                            (1 or 2 Images)
                                                         </p>
-                                                        {wf?.portrait_image_url && (
-                                                            <img
-                                                                src={
-                                                                    wf.portrait_image_url
-                                                                }
-                                                                alt="Portrait"
-                                                                className="h-32 w-full rounded-lg object-cover object-top"
-                                                            />
-                                                        )}
-                                                        <Label>Image URL</Label>
+                                                        <div
+                                                            className={`grid gap-1.5 ${
+                                                                wf?.portrait_image_2_url
+                                                                    ? 'grid-cols-2'
+                                                                    : 'grid-cols-1'
+                                                            }`}
+                                                        >
+                                                            {wf?.portrait_image_url && (
+                                                                <img
+                                                                    src={
+                                                                        wf.portrait_image_url
+                                                                    }
+                                                                    alt="Portrait 1"
+                                                                    className="h-28 w-full rounded-lg object-cover object-top"
+                                                                />
+                                                            )}
+                                                            {wf?.portrait_image_2_url && (
+                                                                <img
+                                                                    src={
+                                                                        wf.portrait_image_2_url
+                                                                    }
+                                                                    alt="Portrait 2"
+                                                                    className="h-28 w-full rounded-lg object-cover object-top"
+                                                                />
+                                                            )}
+                                                        </div>
+                                                        <Label>Image 1 URL</Label>
                                                         <div className="flex gap-2">
                                                             <Input
                                                                 value={
@@ -1104,6 +1124,62 @@ export default function Index({ pages }: Props) {
                                                                                     updateVideoWorkflowField(
                                                                                         wfIdx,
                                                                                         'portrait_image_url',
+                                                                                        url,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </label>
+                                                            )}
+                                                        </div>
+                                                        <Label>
+                                                            Image 2 URL
+                                                            (Optional)
+                                                        </Label>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                placeholder="Optional 2nd image..."
+                                                                value={
+                                                                    wf?.portrait_image_2_url ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'portrait_image_2_url',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            {canEdit && (
+                                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
+                                                                    {uploadingKey ===
+                                                                    `wf_${wfIdx}_portrait_2` ? (
+                                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Upload className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/*"
+                                                                        className="hidden"
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            handleMediaUpload(
+                                                                                e,
+                                                                                'image',
+                                                                                `wf_${wfIdx}_portrait_2`,
+                                                                                (
+                                                                                    url,
+                                                                                ) =>
+                                                                                    updateVideoWorkflowField(
+                                                                                        wfIdx,
+                                                                                        'portrait_image_2_url',
                                                                                         url,
                                                                                     ),
                                                                             )
@@ -1157,17 +1233,35 @@ export default function Index({ pages }: Props) {
                                                     <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
                                                         <p className="text-xs font-semibold uppercase text-muted-foreground">
                                                             Node 2 — AI Enhance
+                                                            (Alternates every 3s)
                                                         </p>
-                                                        {wf?.enhance_image_url && (
-                                                            <img
-                                                                src={
-                                                                    wf.enhance_image_url
-                                                                }
-                                                                alt="Enhance"
-                                                                className="h-32 w-full rounded-lg object-cover object-top"
-                                                            />
-                                                        )}
-                                                        <Label>Image URL</Label>
+                                                        <div
+                                                            className={`grid gap-1.5 ${
+                                                                wf?.enhance_image_2_url
+                                                                    ? 'grid-cols-2'
+                                                                    : 'grid-cols-1'
+                                                            }`}
+                                                        >
+                                                            {wf?.enhance_image_url && (
+                                                                <img
+                                                                    src={
+                                                                        wf.enhance_image_url
+                                                                    }
+                                                                    alt="Enhance 1"
+                                                                    className="h-28 w-full rounded-lg object-cover object-top"
+                                                                />
+                                                            )}
+                                                            {wf?.enhance_image_2_url && (
+                                                                <img
+                                                                    src={
+                                                                        wf.enhance_image_2_url
+                                                                    }
+                                                                    alt="Enhance 2"
+                                                                    className="h-28 w-full rounded-lg object-cover object-top"
+                                                                />
+                                                            )}
+                                                        </div>
+                                                        <Label>Image 1 URL</Label>
                                                         <div className="flex gap-2">
                                                             <Input
                                                                 value={
@@ -1211,6 +1305,62 @@ export default function Index({ pages }: Props) {
                                                                                     updateVideoWorkflowField(
                                                                                         wfIdx,
                                                                                         'enhance_image_url',
+                                                                                        url,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </label>
+                                                            )}
+                                                        </div>
+                                                        <Label>
+                                                            Image 2 URL
+                                                            (Optional)
+                                                        </Label>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                placeholder="Defaults to Portrait 2 if empty..."
+                                                                value={
+                                                                    wf?.enhance_image_2_url ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'enhance_image_2_url',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            {canEdit && (
+                                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
+                                                                    {uploadingKey ===
+                                                                    `wf_${wfIdx}_enhance_2` ? (
+                                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Upload className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/*"
+                                                                        className="hidden"
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            handleMediaUpload(
+                                                                                e,
+                                                                                'image',
+                                                                                `wf_${wfIdx}_enhance_2`,
+                                                                                (
+                                                                                    url,
+                                                                                ) =>
+                                                                                    updateVideoWorkflowField(
+                                                                                        wfIdx,
+                                                                                        'enhance_image_2_url',
                                                                                         url,
                                                                                     ),
                                                                             )
