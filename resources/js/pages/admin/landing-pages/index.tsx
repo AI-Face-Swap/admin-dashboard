@@ -3,7 +3,9 @@ import {
     Image as ImageIcon,
     Loader2,
     Moon,
+    Plus,
     Save,
+    Trash2,
     Upload,
     Video,
 } from 'lucide-react';
@@ -150,6 +152,108 @@ export default function Index({ pages }: Props) {
                     content: {
                         ...prev[activeSlug].content,
                         [arrayField]: list,
+                    },
+                },
+            };
+        });
+    };
+
+    const getWorkflowsList = () => {
+        const list = content.workflows;
+        if (Array.isArray(list) && list.length > 0) return list;
+        if (content.workflow) return [content.workflow];
+        return [];
+    };
+
+    const addVideoWorkflow = () => {
+        setDrafts((prev) => {
+            const currentContent = prev['ai-video']?.content ?? {};
+            const existing =
+                Array.isArray(currentContent.workflows) &&
+                currentContent.workflows.length > 0
+                    ? [...currentContent.workflows]
+                    : currentContent.workflow
+                      ? [currentContent.workflow]
+                      : [];
+            const newWorkflow = {
+                portrait_label: 'PORTRAIT',
+                portrait_filename: 'photo.png',
+                portrait_image_url: '/robot-mascot-gold.png',
+                enhance_title: 'HTUT AI Enhance',
+                enhance_image_url: '/robot-mascot-gold.png',
+                enhance_status: 'done · 4s',
+                motion_label: 'MOTION',
+                motion_prompt: 'Cinematic...',
+                motion_title: 'AI Motion',
+                motion_status: 'done · 2s',
+                video_title: 'HTUT Video',
+                video_badge: 'HD',
+                video_url: '/login-showcase.mp4',
+                video_status: 'done',
+                video_filename: 'output.mp4',
+            };
+            const next = [...existing, newWorkflow];
+            return {
+                ...prev,
+                'ai-video': {
+                    ...prev['ai-video'],
+                    content: {
+                        ...currentContent,
+                        workflow: next[0],
+                        workflows: next,
+                    },
+                },
+            };
+        });
+    };
+
+    const updateVideoWorkflowField = (
+        index: number,
+        field: string,
+        value: string,
+    ) => {
+        setDrafts((prev) => {
+            const currentContent = prev['ai-video']?.content ?? {};
+            const existing =
+                Array.isArray(currentContent.workflows) &&
+                currentContent.workflows.length > 0
+                    ? [...currentContent.workflows]
+                    : currentContent.workflow
+                      ? [currentContent.workflow]
+                      : [];
+            existing[index] = { ...existing[index], [field]: value };
+            return {
+                ...prev,
+                'ai-video': {
+                    ...prev['ai-video'],
+                    content: {
+                        ...currentContent,
+                        workflow: existing[0],
+                        workflows: existing,
+                    },
+                },
+            };
+        });
+    };
+
+    const removeVideoWorkflow = (index: number) => {
+        setDrafts((prev) => {
+            const currentContent = prev['ai-video']?.content ?? {};
+            const existing =
+                Array.isArray(currentContent.workflows) &&
+                currentContent.workflows.length > 0
+                    ? [...currentContent.workflows]
+                    : [];
+            if (existing.length <= 1) return prev;
+            existing.splice(index, 1);
+            return {
+                ...prev,
+                'ai-video': {
+                    ...prev['ai-video'],
+                    content: {
+                        ...currentContent,
+                        workflow: existing[0],
+                        workflows: existing,
                     },
                 },
             };
@@ -884,292 +988,477 @@ export default function Index({ pages }: Props) {
                         </AnimatedCard>
 
                         <AnimatedCard>
-                            <CardContent className="space-y-5 p-6">
-                                <h3 className="text-base font-semibold">
-                                    Right Node-Graph Workflow Media &amp; Labels
-                                </h3>
-                                <div className="grid gap-6 md:grid-cols-3">
-                                    {/* Portrait Node */}
-                                    <div className="space-y-3 rounded-xl border border-border p-4">
-                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
-                                            Node 1 — Portrait Input
+                            <CardContent className="space-y-6 p-6">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <h3 className="text-base font-semibold">
+                                            Right Node-Graph Workflow Media &amp;
+                                            Labels
+                                        </h3>
+                                        <p className="text-xs text-muted-foreground">
+                                            Add multiple workflows (starts on a
+                                            random item and auto-switches every
+                                            10 seconds on /landing-ai-video).
                                         </p>
-                                        {content.workflow?.portrait_image_url && (
-                                            <img
-                                                src={
-                                                    content.workflow
-                                                        .portrait_image_url
-                                                }
-                                                alt="Portrait"
-                                                className="h-36 w-full rounded-lg object-cover"
-                                            />
-                                        )}
-                                        <Label>Portrait Image URL</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.portrait_image_url ??
-                                                    ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'portrait_image_url',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            {canEdit && (
-                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
-                                                    {uploadingKey ===
-                                                    'portrait_image' ? (
-                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    ) : (
-                                                        <Upload className="h-3.5 w-3.5" />
-                                                    )}
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        className="hidden"
-                                                        onChange={(e) =>
-                                                            handleMediaUpload(
-                                                                e,
-                                                                'image',
-                                                                'portrait_image',
-                                                                (url) =>
-                                                                    updateNestedField(
-                                                                        'workflow',
+                                    </div>
+                                    {canEdit && (
+                                        <AnimatedButton
+                                            type="button"
+                                            variant="outline"
+                                            onClick={addVideoWorkflow}
+                                            className="inline-flex items-center gap-1.5 self-start sm:self-auto"
+                                        >
+                                            <Plus className="h-4 w-4" />
+                                            <span>Add Workflow</span>
+                                        </AnimatedButton>
+                                    )}
+                                </div>
+
+                                <div className="space-y-6">
+                                    {getWorkflowsList().map(
+                                        (wf: any, wfIdx: number) => (
+                                            <div
+                                                key={wfIdx}
+                                                className="space-y-4 rounded-2xl border border-border bg-muted/20 p-4"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-sm font-semibold">
+                                                        Workflow #{wfIdx + 1}
+                                                    </span>
+                                                    {canEdit &&
+                                                        getWorkflowsList()
+                                                            .length > 1 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    removeVideoWorkflow(
+                                                                        wfIdx,
+                                                                    )
+                                                                }
+                                                                className="inline-flex items-center gap-1 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/20 cursor-pointer"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                                <span>
+                                                                    Remove
+                                                                </span>
+                                                            </button>
+                                                        )}
+                                                </div>
+
+                                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                                                    {/* Node 1: Portrait */}
+                                                    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+                                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
+                                                            Node 1 — Portrait
+                                                        </p>
+                                                        {wf?.portrait_image_url && (
+                                                            <img
+                                                                src={
+                                                                    wf.portrait_image_url
+                                                                }
+                                                                alt="Portrait"
+                                                                className="h-32 w-full rounded-lg object-cover object-top"
+                                                            />
+                                                        )}
+                                                        <Label>Image URL</Label>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.portrait_image_url ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
                                                                         'portrait_image_url',
-                                                                        url,
-                                                                    ),
-                                                            )
-                                                        }
-                                                    />
-                                                </label>
-                                            )}
-                                        </div>
-                                        <Label>Label / Filename</Label>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.portrait_label ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'portrait_label',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.portrait_filename ??
-                                                    ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'portrait_filename',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                        </div>
-                                    </div>
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            {canEdit && (
+                                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
+                                                                    {uploadingKey ===
+                                                                    `wf_${wfIdx}_portrait` ? (
+                                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Upload className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/*"
+                                                                        className="hidden"
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            handleMediaUpload(
+                                                                                e,
+                                                                                'image',
+                                                                                `wf_${wfIdx}_portrait`,
+                                                                                (
+                                                                                    url,
+                                                                                ) =>
+                                                                                    updateVideoWorkflowField(
+                                                                                        wfIdx,
+                                                                                        'portrait_image_url',
+                                                                                        url,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </label>
+                                                            )}
+                                                        </div>
+                                                        <Label>
+                                                            Label / Filename
+                                                        </Label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.portrait_label ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'portrait_label',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            <Input
+                                                                value={
+                                                                    wf?.portrait_filename ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'portrait_filename',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </div>
 
-                                    {/* Enhance Node */}
-                                    <div className="space-y-3 rounded-xl border border-border p-4">
-                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
-                                            Node 2 — AI Enhance
-                                        </p>
-                                        {content.workflow?.enhance_image_url && (
-                                            <img
-                                                src={
-                                                    content.workflow
-                                                        .enhance_image_url
-                                                }
-                                                alt="Enhance"
-                                                className="h-36 w-full rounded-lg object-cover"
-                                            />
-                                        )}
-                                        <Label>Enhanced Image URL</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.enhance_image_url ??
-                                                    ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'enhance_image_url',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            {canEdit && (
-                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
-                                                    {uploadingKey ===
-                                                    'enhance_image' ? (
-                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    ) : (
-                                                        <Upload className="h-3.5 w-3.5" />
-                                                    )}
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        className="hidden"
-                                                        onChange={(e) =>
-                                                            handleMediaUpload(
-                                                                e,
-                                                                'image',
-                                                                'enhance_image',
-                                                                (url) =>
-                                                                    updateNestedField(
-                                                                        'workflow',
+                                                    {/* Node 2: Enhance */}
+                                                    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+                                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
+                                                            Node 2 — AI Enhance
+                                                        </p>
+                                                        {wf?.enhance_image_url && (
+                                                            <img
+                                                                src={
+                                                                    wf.enhance_image_url
+                                                                }
+                                                                alt="Enhance"
+                                                                className="h-32 w-full rounded-lg object-cover object-top"
+                                                            />
+                                                        )}
+                                                        <Label>Image URL</Label>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.enhance_image_url ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
                                                                         'enhance_image_url',
-                                                                        url,
-                                                                    ),
-                                                            )
-                                                        }
-                                                    />
-                                                </label>
-                                            )}
-                                        </div>
-                                        <Label>Title / Status</Label>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.enhance_title ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'enhance_title',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.enhance_status ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'enhance_status',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                        </div>
-                                    </div>
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            {canEdit && (
+                                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
+                                                                    {uploadingKey ===
+                                                                    `wf_${wfIdx}_enhance` ? (
+                                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Upload className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/*"
+                                                                        className="hidden"
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            handleMediaUpload(
+                                                                                e,
+                                                                                'image',
+                                                                                `wf_${wfIdx}_enhance`,
+                                                                                (
+                                                                                    url,
+                                                                                ) =>
+                                                                                    updateVideoWorkflowField(
+                                                                                        wfIdx,
+                                                                                        'enhance_image_url',
+                                                                                        url,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </label>
+                                                            )}
+                                                        </div>
+                                                        <Label>
+                                                            Title / Status
+                                                        </Label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.enhance_title ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'enhance_title',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            <Input
+                                                                value={
+                                                                    wf?.enhance_status ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'enhance_status',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </div>
 
-                                    {/* Output Video Node */}
-                                    <div className="space-y-3 rounded-xl border border-border p-4">
-                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
-                                            Node 4 — Output Video
-                                        </p>
-                                        {content.workflow?.video_url && (
-                                            <video
-                                                src={content.workflow.video_url}
-                                                muted
-                                                loop
-                                                autoPlay
-                                                playsInline
-                                                className="h-36 w-full rounded-lg object-cover"
-                                            />
-                                        )}
-                                        <Label>Output Video URL</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.video_url ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'video_url',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            {canEdit && (
-                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
-                                                    {uploadingKey ===
-                                                    'workflow_video' ? (
-                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    ) : (
-                                                        <Upload className="h-3.5 w-3.5" />
-                                                    )}
-                                                    <input
-                                                        type="file"
-                                                        accept="video/mp4,video/webm,video/quicktime"
-                                                        className="hidden"
-                                                        onChange={(e) =>
-                                                            handleMediaUpload(
-                                                                e,
-                                                                'video',
-                                                                'workflow_video',
-                                                                (url) =>
-                                                                    updateNestedField(
-                                                                        'workflow',
+                                                    {/* Node 3: Motion */}
+                                                    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+                                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
+                                                            Node 3 — Motion
+                                                        </p>
+                                                        <Label>
+                                                            Motion Label
+                                                        </Label>
+                                                        <Input
+                                                            value={
+                                                                wf?.motion_label ??
+                                                                ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateVideoWorkflowField(
+                                                                    wfIdx,
+                                                                    'motion_label',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            disabled={!canEdit}
+                                                        />
+                                                        <Label>
+                                                            Motion Prompt
+                                                        </Label>
+                                                        <Input
+                                                            value={
+                                                                wf?.motion_prompt ??
+                                                                ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                updateVideoWorkflowField(
+                                                                    wfIdx,
+                                                                    'motion_prompt',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            disabled={!canEdit}
+                                                        />
+                                                        <Label>
+                                                            Title / Status
+                                                        </Label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.motion_title ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'motion_title',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            <Input
+                                                                value={
+                                                                    wf?.motion_status ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'motion_status',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Node 4: Output Video */}
+                                                    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+                                                        <p className="text-xs font-semibold uppercase text-muted-foreground">
+                                                            Node 4 — Output
+                                                            Video
+                                                        </p>
+                                                        {wf?.video_url && (
+                                                            <video
+                                                                key={
+                                                                    wf.video_url
+                                                                }
+                                                                src={
+                                                                    wf.video_url
+                                                                }
+                                                                muted
+                                                                loop
+                                                                autoPlay
+                                                                playsInline
+                                                                className="h-32 w-full rounded-lg object-cover"
+                                                            />
+                                                        )}
+                                                        <Label>Video URL</Label>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.video_url ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
                                                                         'video_url',
-                                                                        url,
-                                                                    ),
-                                                            )
-                                                        }
-                                                    />
-                                                </label>
-                                            )}
-                                        </div>
-                                        <Label>Title / Badge</Label>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.video_title ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'video_title',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                            <Input
-                                                value={
-                                                    content.workflow
-                                                        ?.video_badge ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    updateNestedField(
-                                                        'workflow',
-                                                        'video_badge',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={!canEdit}
-                                            />
-                                        </div>
-                                    </div>
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            {canEdit && (
+                                                                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-input bg-secondary px-2.5 text-xs font-medium">
+                                                                    {uploadingKey ===
+                                                                    `wf_${wfIdx}_video` ? (
+                                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                    ) : (
+                                                                        <Upload className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="video/mp4,video/webm,video/quicktime"
+                                                                        className="hidden"
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            handleMediaUpload(
+                                                                                e,
+                                                                                'video',
+                                                                                `wf_${wfIdx}_video`,
+                                                                                (
+                                                                                    url,
+                                                                                ) =>
+                                                                                    updateVideoWorkflowField(
+                                                                                        wfIdx,
+                                                                                        'video_url',
+                                                                                        url,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </label>
+                                                            )}
+                                                        </div>
+                                                        <Label>
+                                                            Title / Badge
+                                                        </Label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <Input
+                                                                value={
+                                                                    wf?.video_title ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'video_title',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                            <Input
+                                                                value={
+                                                                    wf?.video_badge ??
+                                                                    ''
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateVideoWorkflowField(
+                                                                        wfIdx,
+                                                                        'video_badge',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !canEdit
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ),
+                                    )}
                                 </div>
                             </CardContent>
                         </AnimatedCard>

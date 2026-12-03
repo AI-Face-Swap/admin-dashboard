@@ -46,7 +46,21 @@ class LandingPage extends Model
         $defaults = self::defaultsFor($this->slug);
         $stored = is_array($this->content) ? $this->content : [];
 
-        return self::mergeRecursiveDistinct($defaults, $stored);
+        $merged = self::mergeRecursiveDistinct($defaults, $stored);
+
+        // Backward compatibility: if ai-video has legacy single `workflow` but no `workflows` list
+        if ($this->slug === self::SLUG_AI_VIDEO) {
+            if (empty($stored['workflows']) && ! empty($stored['workflow']) && is_array($stored['workflow'])) {
+                $merged['workflows'] = [
+                    self::mergeRecursiveDistinct($defaults['workflow'], $stored['workflow']),
+                ];
+            }
+            if (! empty($merged['workflows']) && is_array($merged['workflows'])) {
+                $merged['workflow'] = $merged['workflows'][0];
+            }
+        }
+
+        return $merged;
     }
 
     /**
@@ -244,6 +258,25 @@ class LandingPage extends Model
                     'video_url' => '/login-showcase.mp4',
                     'video_status' => 'done',
                     'video_filename' => 'output.mp4',
+                ],
+                'workflows' => [
+                    [
+                        'portrait_label' => 'PORTRAIT',
+                        'portrait_filename' => 'photo.png',
+                        'portrait_image_url' => '/robot-mascot-gold.png',
+                        'enhance_title' => 'HTUT AI Enhance',
+                        'enhance_image_url' => '/robot-mascot-gold.png',
+                        'enhance_status' => 'done · 4s',
+                        'motion_label' => 'MOTION',
+                        'motion_prompt' => 'Cinematic...',
+                        'motion_title' => 'AI Motion',
+                        'motion_status' => 'done · 2s',
+                        'video_title' => 'HTUT Video',
+                        'video_badge' => 'HD',
+                        'video_url' => '/login-showcase.mp4',
+                        'video_status' => 'done',
+                        'video_filename' => 'output.mp4',
+                    ],
                 ],
             ],
 
