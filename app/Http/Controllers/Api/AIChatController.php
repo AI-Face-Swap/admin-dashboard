@@ -237,7 +237,32 @@ class AIChatController extends Controller
             if ($customer->info && $customer->info->birthday) {
                 $info = $customer->info;
                 $dobStr = $info->birthday->format('Y-m-d');
-                $contextPrefix .= "[User Astrology Profile: Name={$info->name}, Gender={$info->gender}, Birthday={$dobStr}, Myanmar Birthday={$info->myanmar_birthday}, Day={$info->day}, Zodiac={$info->zodiac}, Mahabote={$info->mahabote}, Nakhat={$info->nakhat}, San-Yand-Nakhat={$info->san_yat_natkhat}]\n";
+                $profileParts = [
+                    "Name={$info->name}",
+                    "Gender={$info->gender}",
+                    "Birthday={$dobStr}",
+                ];
+
+                if (! empty($info->birthtime)) {
+                    try {
+                        $parsedBt = Carbon::parse((string) $info->birthtime);
+                        $profileParts[] = 'BirthTime='.$parsedBt->format('g:i A').' ('.$parsedBt->format('H:i').')';
+                    } catch (\Throwable) {
+                        $profileParts[] = "BirthTime={$info->birthtime}";
+                    }
+                }
+                if (! empty($info->birthplace)) {
+                    $profileParts[] = "BirthPlace={$info->birthplace}";
+                }
+
+                $profileParts[] = "Myanmar Birthday={$info->myanmar_birthday}";
+                $profileParts[] = "Day={$info->day}";
+                $profileParts[] = "Zodiac={$info->zodiac}";
+                $profileParts[] = "Mahabote={$info->mahabote}";
+                $profileParts[] = "Nakhat={$info->nakhat}";
+                $profileParts[] = "San-Yand-Nakhat={$info->san_yat_natkhat}";
+
+                $contextPrefix .= '[User Astrology Profile: '.implode(', ', $profileParts)."]\n";
             }
 
             $promptForAi = $contextPrefix.$prompt;

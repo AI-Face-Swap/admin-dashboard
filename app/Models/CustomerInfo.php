@@ -12,6 +12,7 @@ class CustomerInfo extends Model
         'name',
         'birthday',
         'birthtime',
+        'birthplace',
         'gender',
         'zodiac',
         'mahabote',
@@ -25,7 +26,6 @@ class CustomerInfo extends Model
     {
         return [
             'birthday' => 'date',
-            'birthtime' => 'datetime',
         ];
     }
 

@@ -65,11 +65,25 @@ class AstrologyProfileController extends Controller
             'name' => ['required', 'string', 'min:1', 'max:255'],
             'birthday' => ['required', 'date'],
             'gender' => ['required', 'string', 'in:male,female'],
+            'birthtime' => ['nullable', 'string', 'max:20'],
+            'birthplace' => ['nullable', 'string', 'max:255'],
         ], [
             'name.required' => 'ကျေးဇူးပြု၍ နာမည်အမှန် ဖြည့်ပေးပါ',
             'birthday.required' => 'ကျေးဇူးပြု၍ မွေးသက္ကရာဇ် ရွေးချယ်ပေးပါ',
             'gender.required' => 'ကျေးဇူးပြု၍ ကျား/မ ရွေးချယ်ပေးပါ',
         ]);
+
+        $normalizedBirthTime = null;
+        if (! empty($validated['birthtime']) && trim($validated['birthtime']) !== '') {
+            try {
+                $normalizedBirthTime = Carbon::parse(trim($validated['birthtime']))->format('H:i:s');
+            } catch (\Throwable) {
+                $normalizedBirthTime = null;
+            }
+        }
+        $normalizedBirthPlace = ! empty($validated['birthplace']) && trim($validated['birthplace']) !== ''
+            ? trim($validated['birthplace'])
+            : null;
 
         $dob = date('Y-m-d', strtotime($validated['birthday']));
         $calendar = $calendarAction->handle($dob, $dob);
@@ -85,6 +99,8 @@ class AstrologyProfileController extends Controller
         $attributes = [
             'name' => trim($validated['name']),
             'birthday' => $dob,
+            'birthtime' => $normalizedBirthTime,
+            'birthplace' => $normalizedBirthPlace,
             'day' => $dayName,
             'gender' => $validated['gender'],
             'zodiac' => $astroDetail->zodiac ?? null,
@@ -159,12 +175,29 @@ class AstrologyProfileController extends Controller
         $loadingMy = self::buildLoadingMessages($info->name, 'my', $astroDetails);
         $loadingEn = self::buildLoadingMessages($info->name, 'en', $astroDetails);
 
+        $birthTimeRaw = $info->birthtime ? trim((string) $info->birthtime) : null;
+        $birthTimeHm = null;
+        $birthTimeFormatted = null;
+        if ($birthTimeRaw) {
+            try {
+                $parsedTime = Carbon::parse($birthTimeRaw);
+                $birthTimeHm = $parsedTime->format('H:i');
+                $birthTimeFormatted = $parsedTime->format('g:i A');
+            } catch (\Throwable) {
+                $birthTimeHm = $birthTimeRaw;
+                $birthTimeFormatted = $birthTimeRaw;
+            }
+        }
+
         return [
             'id' => $info->id,
             'customer_id' => $info->customer_id,
             'name' => $info->name,
             'gender' => $info->gender,
             'birthday' => $dob,
+            'birthtime' => $birthTimeHm,
+            'birthtime_formatted' => $birthTimeFormatted,
+            'birthplace' => $info->birthplace ?: null,
             'loading_steps' => $loadingMy['loading_steps'],
             'fallback_steps' => $loadingMy['fallback_steps'],
             'loading_messages' => [
