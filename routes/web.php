@@ -1,11 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAIChatController;
 use App\Http\Controllers\Admin\AIController;
 use App\Http\Controllers\Admin\AIModelController;
+use App\Http\Controllers\Admin\ApiDocsSettingsController;
 use App\Http\Controllers\Admin\APIPlaygroundController;
 use App\Http\Controllers\Admin\APIRequestLogController;
-use App\Http\Controllers\Admin\AdminAIChatController;
-use App\Http\Controllers\Admin\ApiDocsSettingsController;
 use App\Http\Controllers\Admin\ChatCategoryController;
 use App\Http\Controllers\Admin\ChatSubCategoryController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\GenerationTypeController;
 use App\Http\Controllers\Admin\HomeFeatureController;
 use App\Http\Controllers\Admin\HomeHeroController;
 use App\Http\Controllers\Admin\HomeShowcaseController;
+use App\Http\Controllers\Admin\LandingPageController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Admin\PermissionController;
@@ -156,6 +157,11 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::post('customers/{customer}/add-points', [CustomerController::class, 'addPoints'])->middleware('permission:customers.edit')->name('customers.add-points');
     Route::post('customers/{customer}/add-coins', [CustomerController::class, 'addPoints'])->middleware('permission:customers.edit')->name('customers.add-coins');
     Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->middleware('permission:customers.delete')->name('customers.destroy');
+
+    // Landing Pages CMS (/landing-ai-baydin, /landing-ai-video, /landing-ai-image)
+    Route::get('landing-pages', [LandingPageController::class, 'index'])->middleware('permission:home_content.view')->name('landing-pages.index');
+    Route::put('landing-pages/{slug}', [LandingPageController::class, 'update'])->middleware('permission:home_content.edit')->name('landing-pages.update');
+    Route::post('landing-pages/upload-media', [LandingPageController::class, 'uploadMedia'])->middleware('permission:home_content.edit')->name('landing-pages.upload-media');
 
     // Home Page Content (Heroes, Showcases, Features)
     foreach ([

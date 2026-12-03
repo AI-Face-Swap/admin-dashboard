@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\CustomerGenerationController;
 use App\Http\Controllers\Api\CustomerNotificationController;
 use App\Http\Controllers\Api\HomePageController;
 use App\Http\Controllers\Api\HtutCentralAuthController;
+use App\Http\Controllers\Api\LandingPageController;
 use App\Http\Controllers\Api\PaymentPackageController;
 use App\Http\Controllers\Api\PointCostController;
 use App\Http\Controllers\Api\S2STemplateController;
@@ -82,6 +83,8 @@ Route::prefix('v1')->group(function () {
     Route::get('chat/models', [AIChatController::class, 'models']);
 
     // Home Page Dynamic Content & Ecosystem Project Landings
+    Route::get('landing-pages', [LandingPageController::class, 'index']);
+    Route::get('landing-pages/{slug}', [LandingPageController::class, 'show']);
     Route::get('ecosystem-page', [HomePageController::class, 'ecosystemPage']);
     Route::get('project-landings', [HomePageController::class, 'projectLandings']);
     Route::get('project-landings/{identifier}', [HomePageController::class, 'projectLandingDetail']);

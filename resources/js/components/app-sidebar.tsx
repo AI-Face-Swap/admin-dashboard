@@ -128,6 +128,12 @@ const navGroups: NavGroup[] = [
                 permission: 'sliders.view',
             },
             {
+                title: 'Landing Pages',
+                href: '/admin/landing-pages',
+                icon: Sparkles,
+                permission: 'home_content.view',
+            },
+            {
                 title: 'Home Page',
                 href: '/admin/home-showcases',
                 icon: MonitorPlay,
