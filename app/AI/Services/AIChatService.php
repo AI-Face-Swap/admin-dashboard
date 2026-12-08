@@ -417,6 +417,10 @@ class AIChatService
 
         $subCategoryModel = $this->findSubCategory($skill->category(), $subCategory);
         $systemPromptOverride = $subCategoryModel?->resolveSystemPrompt($resolvedResponseType);
+        if ($skill->category() === 'astrology') {
+            $baseAstroPrompt = $systemPromptOverride ?: $skill->systemPrompt($language, $resolvedResponseType);
+            $systemPromptOverride = $baseAstroPrompt."\n".AstrologySkill::OUT_OF_SCOPE_GUARDRAIL;
+        }
 
         $transport = $this->transportFactory->forCategory($skill->category(), $imageUrl);
         $usesRag = $transport instanceof OpenCodeChatTransport;
@@ -485,15 +489,82 @@ class AIChatService
                 systemPromptOverride: $systemPromptOverride,
             );
 
+            $noChargeTag = AstrologySkill::NO_CHARGE_TAG;
+            $checkNoCharge = $skill->category() === 'astrology';
+            $prefixBuffer = '';
+            $prefixResolved = ! $checkNoCharge;
+            $noChargeDetected = false;
+
+            $filteredOnChunk = null;
+            if ($onChunk !== null) {
+                $filteredOnChunk = function (string $delta) use (
+                    $onChunk,
+                    $noChargeTag,
+                    &$prefixBuffer,
+                    &$prefixResolved,
+                    &$noChargeDetected
+                ): void {
+                    if ($prefixResolved) {
+                        $onChunk($delta);
+
+                        return;
+                    }
+
+                    $prefixBuffer .= $delta;
+                    $trimmedLeft = ltrim($prefixBuffer);
+
+                    if ($trimmedLeft === '') {
+                        return;
+                    }
+
+                    if (str_starts_with($trimmedLeft, $noChargeTag)) {
+                        $noChargeDetected = true;
+                        $prefixResolved = true;
+                        $rest = ltrim(substr($trimmedLeft, strlen($noChargeTag)));
+                        $prefixBuffer = '';
+                        if ($rest !== '') {
+                            $onChunk($rest);
+                        }
+
+                        return;
+                    }
+
+                    if (str_starts_with($noChargeTag, $trimmedLeft)) {
+                        // Still could match `[NO_CHARGE]`, wait for more characters
+                        return;
+                    }
+
+                    // Definitely not `[NO_CHARGE]` — flush buffer immediately
+                    $prefixResolved = true;
+                    $toEmit = $prefixBuffer;
+                    $prefixBuffer = '';
+                    $onChunk($toEmit);
+                };
+            }
+
             $streamedLive = false;
-            if ($stream && $onChunk !== null && $transport instanceof OpenCodeChatTransport) {
+            if ($stream && $filteredOnChunk !== null && $transport instanceof OpenCodeChatTransport) {
                 $completion = $transport->streamComplete(
                     model: $selectedModel,
                     fullPrompt: $fullPrompt,
-                    onDelta: $onChunk,
+                    onDelta: $filteredOnChunk,
                     imageUrl: $imageUrl,
                     responseType: $resolvedResponseType,
                 );
+                if (! $prefixResolved && $prefixBuffer !== '') {
+                    $trimmedLeft = ltrim($prefixBuffer);
+                    if (str_starts_with($trimmedLeft, $noChargeTag)) {
+                        $noChargeDetected = true;
+                        $rest = ltrim(substr($trimmedLeft, strlen($noChargeTag)));
+                        if ($rest !== '') {
+                            $onChunk($rest);
+                        }
+                    } else {
+                        $onChunk($prefixBuffer);
+                    }
+                    $prefixBuffer = '';
+                    $prefixResolved = true;
+                }
                 $streamedLive = true;
             } else {
                 $completion = $transport->complete(
@@ -505,7 +576,16 @@ class AIChatService
             }
 
             $durationMs = (int) round((hrtime(true) - $startedAt) / 1e6);
-            $normalized = $skill->formatResponse($completion->rawContent, $language);
+            $rawContent = $completion->rawContent;
+            if ($checkNoCharge) {
+                $trimmedRaw = ltrim($rawContent);
+                if (str_starts_with($trimmedRaw, $noChargeTag)) {
+                    $noChargeDetected = true;
+                    $rawContent = ltrim(substr($trimmedRaw, strlen($noChargeTag)));
+                }
+            }
+
+            $normalized = $skill->formatResponse($rawContent, $language);
 
             if (! $streamedLive && $onChunk && ! empty($normalized['content'])) {
                 $this->emitChunks($normalized['content'], $onChunk);
@@ -515,9 +595,13 @@ class AIChatService
             if ($ragMetadata !== null) {
                 $outputMetadata['rag'] = $ragMetadata;
             }
+            if ($noChargeDetected) {
+                $outputMetadata['no_charge'] = true;
+            }
 
             $generation->update([
                 'status' => AIGeneration::STATUS_COMPLETED,
+                'coins_spent' => $noChargeDetected ? 0 : $pointCost,
                 'request_id' => $completion->requestId,
                 'duration_ms' => $durationMs,
                 'cost' => $completion->costUsd,
@@ -535,6 +619,7 @@ class AIChatService
                 'duration_ms' => $durationMs,
                 'model' => $selectedModel,
                 'category' => $skill->category(),
+                'no_charge' => $noChargeDetected,
             ];
         } catch (Throwable $e) {
             $durationMs = (int) round((hrtime(true) - $startedAt) / 1e6);

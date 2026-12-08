@@ -14,6 +14,17 @@ class AstrologySkill extends BaseChatSkill
 
     public const TYPE_LONG = 'long';
 
+    public const NO_CHARGE_TAG = '[NO_CHARGE]';
+
+    public const OUT_OF_SCOPE_GUARDRAIL = <<<'GUARDRAIL'
+
+[SCOPE & NO-CHARGE GUARDRAIL]
+- If the user's message is ONLY a casual greeting (e.g., "hi", "hello", "hey", "morning", "good morning", "မင်္ဂလာပါ", "ဟိုင်း", "နေကောင်းလား"), meaningless/test text (e.g., "test", "asdf", "ok", "???", emojis only), OR completely unrelated to astrology, fortune-telling, zodiac, numerology, naming, or life guidance (e.g., programming/coding, sports scores, math homework, cooking recipes):
+  1. Start your reply with the EXACT token `[NO_CHARGE]` as the very first characters (no leading spaces, no markdown before it).
+  2. Immediately after `[NO_CHARGE]`, write a short, warm, polite 1–2 sentence reply in the user's language explaining that this message is not an astrology question and inviting them to ask a specific astrology question (career, love, health, marriage, fortune, etc.), noting that no points were deducted.
+- For ALL genuine astrology, zodiac, fortune, Mahabote, Nakhat, naming, remedies (ယတြာ), or life-guidance questions (including short follow-ups like "အချစ်ရေးကော?", "ယတြာပြောပြ"), NEVER include `[NO_CHARGE]` and answer normally.
+GUARDRAIL;
+
     /**
      * @var array<int, string>
      */

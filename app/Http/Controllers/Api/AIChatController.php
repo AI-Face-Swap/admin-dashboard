@@ -364,16 +364,22 @@ class AIChatController extends Controller
 
                     $conversation->touch();
 
-                    $customer->spendPoints(
-                        cost: $pointCost,
-                        description: $responseType ? "HTUT AI Chat ({$category} - {$responseType})" : "HTUT AI Chat ({$category})",
-                        referenceId: "chat_msg_{$assistantMessage->id}",
-                        metadata: [
-                            'conversation_id' => $conversation->id,
-                            'model' => $aiResult['model'],
-                            'response_type' => $responseType,
-                        ],
-                    );
+                    $isNoCharge = (bool) ($aiResult['no_charge'] ?? false);
+                    $pointsDeducted = 0;
+
+                    if (! $isNoCharge) {
+                        $customer->spendPoints(
+                            cost: $pointCost,
+                            description: $responseType ? "HTUT AI Chat ({$category} - {$responseType})" : "HTUT AI Chat ({$category})",
+                            referenceId: "chat_msg_{$assistantMessage->id}",
+                            metadata: [
+                                'conversation_id' => $conversation->id,
+                                'model' => $aiResult['model'],
+                                'response_type' => $responseType,
+                            ],
+                        );
+                        $pointsDeducted = $pointCost;
+                    }
 
                     echo 'data: '.json_encode([
                         'type' => 'done',
@@ -382,7 +388,8 @@ class AIChatController extends Controller
                         'conversation_title_my' => $conversation->title_my,
                         'assistant_message' => $this->formatMessage($assistantMessage),
                         'response_type' => $responseType,
-                        'points_deducted' => $pointCost,
+                        'no_charge' => $isNoCharge,
+                        'points_deducted' => $pointsDeducted,
                         'points_remaining' => $customer->fresh()->points,
                     ])."\n\n";
                     if (ob_get_level() > 0) {
@@ -443,19 +450,26 @@ class AIChatController extends Controller
         // Update conversation metadata
         $conversation->touch();
 
-        // Deduct points from Customer via Central Auth
-        $spendResult = $customer->spendPoints(
-            cost: $pointCost,
-            description: $responseType ? "HTUT AI Chat ({$category} - {$responseType})" : "HTUT AI Chat ({$category})",
-            referenceId: (string) $assistantMessage->id,
-            metadata: [
-                'conversation_id' => $conversation->id,
-                'model' => $aiResult['model'],
-                'response_type' => $responseType,
-                'tokens_used' => $aiResult['tokens_used'],
-                'cost_usd' => $aiResult['cost'],
-            ],
-        );
+        // Deduct points from Customer via Central Auth (skip when [NO_CHARGE] guardrail triggered)
+        $isNoCharge = (bool) ($aiResult['no_charge'] ?? false);
+        $pointsDeducted = 0;
+        $spendResult = null;
+
+        if (! $isNoCharge) {
+            $spendResult = $customer->spendPoints(
+                cost: $pointCost,
+                description: $responseType ? "HTUT AI Chat ({$category} - {$responseType})" : "HTUT AI Chat ({$category})",
+                referenceId: (string) $assistantMessage->id,
+                metadata: [
+                    'conversation_id' => $conversation->id,
+                    'model' => $aiResult['model'],
+                    'response_type' => $responseType,
+                    'tokens_used' => $aiResult['tokens_used'],
+                    'cost_usd' => $aiResult['cost'],
+                ],
+            );
+            $pointsDeducted = $pointCost;
+        }
 
         return response()->json([
             'conversation_id' => $conversation->id,
@@ -464,7 +478,8 @@ class AIChatController extends Controller
             'user_message' => $this->formatMessage($userMessage),
             'assistant_message' => $this->formatMessage($assistantMessage),
             'response_type' => $responseType,
-            'points_deducted' => $pointCost,
+            'no_charge' => $isNoCharge,
+            'points_deducted' => $pointsDeducted,
             'points_remaining' => $customer->fresh()->points,
             'spend_result' => $spendResult,
         ]);
