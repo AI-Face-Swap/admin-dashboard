@@ -108,6 +108,13 @@ class HtutCentralAuthController extends Controller
 
             $customer = self::findOrCreateCustomer($customerData, $entitlements, $ssoExpiredAt, $isSsoExpired);
 
+            $hasPassword = isset($customerData['has_password'])
+                ? (bool) $customerData['has_password']
+                : $customer->resolveHasPassword();
+            if (! empty($customer->central_auth_uuid)) {
+                \App\Services\CentralAuthPointService::setHasPasswordCache($customer->central_auth_uuid, $hasPassword);
+            }
+
             // Generate Sanctum Bearer Token for Mobile App session
             $token = $customer->createToken('htut-ai-mobile')->plainTextToken;
 
@@ -115,6 +122,7 @@ class HtutCentralAuthController extends Controller
                 'success' => true,
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'has_password' => $hasPassword,
                 'customer' => [
                     'id' => $customer->id,
                     'uuid' => $customer->central_auth_uuid,
@@ -124,6 +132,7 @@ class HtutCentralAuthController extends Controller
                     'avatar' => $customer->avatar,
                     'customer_type' => $customer->customer_type,
                     'points' => $customer->points,
+                    'has_password' => $hasPassword,
                     'expired_at' => $customer->expired_at?->toIso8601String(),
                 ],
                 'entitlements' => $entitlements,
@@ -212,6 +221,13 @@ class HtutCentralAuthController extends Controller
             $isSsoExpired = (bool) ($projectAccess['is_expired'] ?? ($ssoExpiredAt ? $ssoExpiredAt->isPast() : false));
 
             $customer = self::findOrCreateCustomer($customerData, $entitlements, $ssoExpiredAt, $isSsoExpired);
+
+            if (isset($customerData['has_password']) && ! empty($customer->central_auth_uuid)) {
+                \App\Services\CentralAuthPointService::setHasPasswordCache(
+                    $customer->central_auth_uuid,
+                    (bool) $customerData['has_password']
+                );
+            }
 
             // Generate Sanctum Bearer Token for frontend session
             $token = $customer->createToken('htut-central-auth')->plainTextToken;

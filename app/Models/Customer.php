@@ -198,6 +198,21 @@ class Customer extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Resolve whether this customer has a password set in HTUT Central Auth.
+     */
+    public function resolveHasPassword(bool $fresh = false): bool
+    {
+        if (! empty($this->central_auth_uuid)) {
+            $remote = CentralAuthPointService::getHasPassword($this->central_auth_uuid, $fresh);
+            if ($remote !== null) {
+                return $remote;
+            }
+        }
+
+        return ! empty($this->password);
+    }
+
+    /**
      * Determine if customer has enough points for an operation.
      */
     public function hasEnoughPoints(int $cost): bool

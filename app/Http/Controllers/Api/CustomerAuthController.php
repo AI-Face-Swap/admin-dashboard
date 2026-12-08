@@ -9,6 +9,7 @@ use App\Http\Requests\Api\RegisterRequest;
 use App\Http\Requests\Api\ResetPasswordRequest;
 use App\Http\Requests\Api\SendVerificationEmailRequest;
 use App\Models\Customer;
+use App\Services\CentralAuthPointService;
 use App\Notifications\CustomerResetPassword;
 use App\Notifications\VerifyEmail;
 use Illuminate\Http\JsonResponse;
@@ -66,9 +67,12 @@ class CustomerAuthController extends Controller
         $customer->update(['last_active_at' => now()]);
 
         $token = $customer->createToken('mobile')->plainTextToken;
+        $hasPassword = $customer->resolveHasPassword();
+        $customer->setAttribute('has_password', $hasPassword);
 
         return response()->json([
             'customer' => $customer,
+            'has_password' => $hasPassword,
             'token' => $token,
         ]);
     }
@@ -102,12 +106,138 @@ class CustomerAuthController extends Controller
     {
         /** @var Customer $customer */
         $customer = $request->user();
+        $hasPassword = false;
         if ($customer) {
             $customer->syncProjectExpiry();
             $customer->refresh();
+            $hasPassword = $customer->resolveHasPassword();
+            $customer->setAttribute('has_password', $hasPassword);
         }
 
-        return response()->json(['customer' => $customer]);
+        return response()->json([
+            'customer' => $customer,
+            'has_password' => $hasPassword,
+        ]);
+    }
+
+    /**
+     * Set initial HTUT Ecosystem password for accounts without a password yet (e.g. Google/Apple/OTP login).
+     */
+    public function setPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.min' => 'Password must be at least 8 characters.',
+            'password.confirmed' => 'Password confirmation does not match.',
+        ]);
+
+        /** @var Customer $customer */
+        $customer = $request->user();
+        $uuid = CentralAuthPointService::ensureCentralAuthUuid($customer);
+
+        if (! $uuid) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is not linked to HTUT Ecosystem yet.',
+            ], 422);
+        }
+
+        $result = CentralAuthPointService::setPassword(
+            $uuid,
+            (string) $validated['password'],
+            (string) $request->input('password_confirmation', $validated['password'])
+        );
+
+        if (! $result['success']) {
+            $payload = [
+                'success' => false,
+                'message' => $result['message'],
+            ];
+            if (! empty($result['errors'])) {
+                $payload['errors'] = $result['errors'];
+            }
+
+            return response()->json($payload, $result['status']);
+        }
+
+        $customer->refresh();
+        $customer->setAttribute('has_password', true);
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'has_password' => true,
+            'customer' => $customer,
+        ]);
+    }
+
+    /**
+     * Change existing HTUT Ecosystem password after verifying the current password.
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        if (! $request->has('current_password') && $request->has('old_password')) {
+            $request->merge(['current_password' => $request->input('old_password')]);
+        }
+        if (! $request->has('new_password') && $request->has('password')) {
+            $request->merge(['new_password' => $request->input('password')]);
+        }
+        if (! $request->has('new_password_confirmation') && $request->has('password_confirmation')) {
+            $request->merge(['new_password_confirmation' => $request->input('password_confirmation')]);
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.required' => 'Current password is required.',
+            'new_password.min' => 'New password must be at least 8 characters.',
+            'new_password.confirmed' => 'New password confirmation does not match.',
+        ]);
+
+        /** @var Customer $customer */
+        $customer = $request->user();
+        $uuid = CentralAuthPointService::ensureCentralAuthUuid($customer);
+
+        if (! $uuid) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is not linked to HTUT Ecosystem yet.',
+            ], 422);
+        }
+
+        $result = CentralAuthPointService::changePassword(
+            $uuid,
+            (string) $validated['current_password'],
+            (string) $validated['new_password'],
+            (string) $request->input('new_password_confirmation', $validated['new_password'])
+        );
+
+        if (! $result['success']) {
+            $payload = [
+                'success' => false,
+                'message' => $result['message'],
+            ];
+            if (! empty($result['code'])) {
+                $payload['code'] = $result['code'];
+            }
+            if (! empty($result['errors'])) {
+                $payload['errors'] = $result['errors'];
+            }
+
+            return response()->json($payload, $result['status']);
+        }
+
+        $customer->refresh();
+        $customer->setAttribute('has_password', true);
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'has_password' => true,
+            'customer' => $customer,
+        ]);
     }
 
     /**

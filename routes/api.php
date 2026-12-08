@@ -163,6 +163,8 @@ Route::prefix('v1')->group(function () {
 Route::prefix('v1')->middleware(['auth:sanctum', 'customer.not-banned'])->group(function () {
     Route::post('auth/logout', [CustomerAuthController::class, 'logout']);
     Route::get('auth/me', [CustomerAuthController::class, 'me']);
+    Route::post('auth/set-password', [CustomerAuthController::class, 'setPassword'])->middleware('throttle:10,1');
+    Route::post('auth/change-password', [CustomerAuthController::class, 'changePassword'])->middleware('throttle:10,1');
     Route::post('customer/avatar', [CustomerAuthController::class, 'updateAvatar']);
     Route::post('customer/fcm-token', [CustomerNotificationController::class, 'storeFcmToken']);
 

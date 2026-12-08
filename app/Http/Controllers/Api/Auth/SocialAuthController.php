@@ -374,6 +374,12 @@ class SocialAuthController extends Controller
         if (isset($customerData['points']) && ! empty($customer->central_auth_uuid)) {
             Cache::put("customer_points_{$customer->central_auth_uuid}", (int) $customerData['points'], 30);
         }
+        if (isset($customerData['has_password']) && ! empty($customer->central_auth_uuid)) {
+            \App\Services\CentralAuthPointService::setHasPasswordCache(
+                $customer->central_auth_uuid,
+                (bool) $customerData['has_password']
+            );
+        }
 
         // Update auth_provider & auth_provider_id
         if (empty($customer->auth_provider) || $customer->auth_provider === 'htut_central_auth') {

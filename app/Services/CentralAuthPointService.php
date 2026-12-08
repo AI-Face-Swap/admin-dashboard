@@ -273,4 +273,155 @@ class CentralAuthPointService
 
         return ['data' => [], 'total' => 0];
     }
+
+    /**
+     * Cache customer's has_password flag for 60 seconds.
+     */
+    public static function setHasPasswordCache(string $centralAuthUuid, bool $hasPassword): void
+    {
+        if (! empty($centralAuthUuid)) {
+            Cache::put("customer_has_password_{$centralAuthUuid}", $hasPassword, 60);
+        }
+    }
+
+    /**
+     * Fetch whether the customer has set a password in HTUT Central Auth.
+     */
+    public static function getHasPassword(string $centralAuthUuid, bool $fresh = false): ?bool
+    {
+        if (empty($centralAuthUuid)) {
+            return null;
+        }
+
+        $cacheKey = "customer_has_password_{$centralAuthUuid}";
+        if (! $fresh && Cache::has($cacheKey)) {
+            return (bool) Cache::get($cacheKey);
+        }
+
+        try {
+            $url = self::getBaseUrl()."/api/v1/s2s/users/{$centralAuthUuid}";
+            $response = Http::withHeaders(self::getHeaders())->timeout(5)->get($url);
+
+            if ($response->successful()) {
+                $raw = $response->json('customer.has_password')
+                    ?? $response->json('user.has_password')
+                    ?? $response->json('has_password');
+
+                if ($raw !== null) {
+                    $hasPassword = (bool) $raw;
+                    Cache::put($cacheKey, $hasPassword, 60);
+
+                    return $hasPassword;
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Failed to fetch has_password from Central Auth for {$centralAuthUuid}: ".$e->getMessage());
+        }
+
+        return Cache::has($cacheKey) ? (bool) Cache::get($cacheKey) : null;
+    }
+
+    /**
+     * Set initial HTUT Ecosystem password on Central Auth via S2S.
+     *
+     * @return array{success: bool, status: int, message: string, has_password?: bool, errors?: array<string, mixed>}
+     */
+    public static function setPassword(
+        string $centralAuthUuid,
+        string $password,
+        string $passwordConfirmation
+    ): array {
+        try {
+            $url = self::getBaseUrl().'/api/v1/s2s/customers/set-password';
+            $response = Http::withHeaders(self::getHeaders())->timeout(8)->post($url, [
+                'uuid' => $centralAuthUuid,
+                'password' => $password,
+                'password_confirmation' => $passwordConfirmation,
+            ]);
+
+            $data = $response->json() ?? [];
+
+            if ($response->successful() && ($data['valid'] ?? true)) {
+                self::setHasPasswordCache($centralAuthUuid, true);
+
+                return [
+                    'success' => true,
+                    'status' => 200,
+                    'message' => $data['message'] ?? 'Password has been set successfully.',
+                    'has_password' => true,
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status() >= 400 ? $response->status() : 400,
+                'message' => $data['message'] ?? 'Failed to set password.',
+                'errors' => $data['errors'] ?? [],
+            ];
+        } catch (\Throwable $e) {
+            Log::error("Central Auth S2S set-password exception for {$centralAuthUuid}: ".$e->getMessage());
+
+            return [
+                'success' => false,
+                'status' => 502,
+                'message' => 'Unable to reach HTUT Ecosystem authentication service. Please try again.',
+            ];
+        }
+    }
+
+    /**
+     * Change existing HTUT Ecosystem password on Central Auth via S2S.
+     *
+     * @return array{success: bool, status: int, message: string, has_password?: bool, code?: string, errors?: array<string, mixed>}
+     */
+    public static function changePassword(
+        string $centralAuthUuid,
+        string $currentPassword,
+        string $newPassword,
+        string $newPasswordConfirmation
+    ): array {
+        try {
+            $url = self::getBaseUrl().'/api/v1/s2s/customers/change-password';
+            $response = Http::withHeaders(self::getHeaders())->timeout(8)->post($url, [
+                'uuid' => $centralAuthUuid,
+                'current_password' => $currentPassword,
+                'new_password' => $newPassword,
+                'new_password_confirmation' => $newPasswordConfirmation,
+            ]);
+
+            $data = $response->json() ?? [];
+
+            if ($response->successful() && ($data['valid'] ?? true)) {
+                self::setHasPasswordCache($centralAuthUuid, true);
+
+                return [
+                    'success' => true,
+                    'status' => 200,
+                    'message' => $data['message'] ?? 'Password has been changed successfully.',
+                    'has_password' => true,
+                ];
+            }
+
+            $result = [
+                'success' => false,
+                'status' => $response->status() >= 400 ? $response->status() : 400,
+                'message' => $data['message'] ?? 'Failed to change password.',
+                'errors' => $data['errors'] ?? [],
+            ];
+
+            if (! empty($data['code'])) {
+                $result['code'] = (string) $data['code'];
+            }
+
+            return $result;
+        } catch (\Throwable $e) {
+            Log::error("Central Auth S2S change-password exception for {$centralAuthUuid}: ".$e->getMessage());
+
+            return [
+                'success' => false,
+                'status' => 502,
+                'message' => 'Unable to reach HTUT Ecosystem authentication service. Please try again.',
+            ];
+        }
+    }
 }
